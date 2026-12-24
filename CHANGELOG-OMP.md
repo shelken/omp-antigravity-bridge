@@ -4,7 +4,7 @@ Changes this fork carries on top of upstream `@estebanforge/pi-antigravity-bridg
 
 ## Unreleased
 
-_No unreleased changes._
+- omp: keep the experimental notebook with its rollover summary when trimming history and retry delivery if the pair does not fit
 
 ## v1.24.5-omp.1 - 2026-12-28
 
