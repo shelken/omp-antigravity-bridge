@@ -16,15 +16,25 @@ const root = resolve(process.argv[2] ?? resolve(dirname(fileURLToPath(import.met
 export const BUNDLE_PATH = "dist/omp-antigravity-bridge.js";
 
 // Provided by the host at load time. Node builtins are external for target bun.
+// OMP remaps bare "typebox" / "@sinclair/typebox" to its omptype facade, but
+// intentionally does NOT remap submodules like "typebox/value" — Bun's
+// `external` option matches subpaths too, so exact bare TypeBox imports are
+// externalized via the plugin below while `typebox/*` submodules are inlined.
 export const EXTERNALS = [
 	"@earendil-works/*",
 	"@mariozechner/*",
 	"@oh-my-pi/*",
-	"typebox",
-	"typebox/*",
-	"@sinclair/typebox",
-	"@sinclair/typebox/*",
 ];
+
+const externalBareTypebox = {
+	name: "external-bare-typebox",
+	setup(build) {
+		build.onResolve({ filter: /^(?:@sinclair\/typebox|typebox)$/ }, (args) => ({
+			path: args.path,
+			external: true,
+		}));
+	},
+};
 
 if (typeof Bun === "undefined") {
 	console.error("build-bundle: run with bun (bun scripts/omp/build-bundle.mjs)");
@@ -41,6 +51,7 @@ const result = await Bun.build({
 	minify: false,
 	sourcemap: "none",
 	external: EXTERNALS,
+	plugins: [externalBareTypebox],
 });
 if (!result.success) {
 	for (const log of result.logs) console.error(String(log));
