@@ -217,3 +217,29 @@ test("ACP session/list surfaces unsupported servers clearly", async () => {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test("SessionReplayImporter routes tool_call_update to the latest renamed duplicate toolCallId", () => {
+	const importer = new SessionReplayImporter({ timestamp: 1000 });
+	importer.push({ sessionUpdate: "tool_call", toolCallId: "dup", title: "Run read_file", kind: "read", status: "pending" });
+	importer.push({
+		sessionUpdate: "tool_call_update",
+		toolCallId: "dup",
+		status: "completed",
+		content: [{ type: "content", content: { type: "text", text: "first output" } }],
+	});
+	importer.push({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: "between" } });
+	importer.push({ sessionUpdate: "tool_call", toolCallId: "dup", title: "Run read_file", kind: "read", status: "pending" });
+	importer.push({
+		sessionUpdate: "tool_call_update",
+		toolCallId: "dup",
+		status: "completed",
+		content: [{ type: "content", content: { type: "text", text: "second output" } }],
+	});
+	const messages = importer.finish();
+	const results = messages.filter((m) => m.role === "toolResult");
+	assert.equal(results.length, 2);
+	assert.equal(results[0]?.toolCallId, "dup");
+	assert.deepEqual(results[0]?.content, [{ type: "text", text: "first output" }]);
+	assert.notEqual(results[1]?.toolCallId, "dup");
+	assert.deepEqual(results[1]?.content, [{ type: "text", text: "second output" }]);
+});

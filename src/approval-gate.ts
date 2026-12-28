@@ -25,6 +25,7 @@
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { GATED_AGY_TOOL_SET } from "./approval-hook.ts";
 import type {
 	AgentToolResult,
 	AgentToolUpdateCallback,
@@ -262,7 +263,10 @@ export function mapNativeToGate(
 ): GateMapping | null {
 	const mutating = mapNativeToShadow(name, args);
 	if (mutating) return { kind: mutating.shadow, input: mutating.input };
-	if (gateTools !== "all") return null;
+	// A known mutating tool that failed shadow mapping (missing path, empty
+	// edits/command) must stay fail-closed null instead of degrading to a
+	// generic tool approval that skips write/edit/bash policy checks.
+	if (gateTools !== "all" || GATED_AGY_TOOL_SET.has(name)) return null;
 	const a = args ?? {};
 	if (name === "read_file" || name === "view_file") {
 		let path: string | null = null;

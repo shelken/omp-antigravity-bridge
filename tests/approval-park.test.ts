@@ -460,3 +460,53 @@ test("provider park: dedicated mode pushes agy_bash/agy_write/agy_edit tool name
 	assert.equal((d.pushed[1] as { name: string }).name, "agy_write");
 	assert.equal((d.pushed[0] as { args: Record<string, unknown> }).args[GATE_MARKER], true);
 });
+
+test("approval deduplication scopes by surface, conversation, tool, and arguments", async () => {
+	const parkedA: string[] = [];
+	const parkedB: string[] = [];
+	const r = await startMcpServer(deps({ onApproval: (ticket) => parkedA.push(ticket) }), {
+		approvalTerminalTtlMs: 5_000,
+	});
+	assert.equal(r.ok, true);
+	const handle = r.handle!;
+	const routeB = handle.addRoute(deps({ onApproval: (ticket) => parkedB.push(ticket) }));
+	try {
+		const post = async (token: string, body: Record<string, unknown>) => {
+			const res = await fetch(`http://127.0.0.1:${handle.port}/approval`, {
+				method: "POST",
+				headers: { "content-type": "application/json", [TOKEN_HEADER]: token },
+				body: JSON.stringify(body),
+			});
+			return (await res.json()) as { ticket?: string };
+		};
+		const baseCall = {
+			conversationId: "conv-1",
+			cwd: "/w",
+			toolCall: { id: "call-1", name: "run_command", args: { CommandLine: "echo hi", Cwd: "/w" } },
+		};
+		const first = await post(handle.token, baseCall);
+		const dup = await post(handle.token, {
+			...baseCall,
+			toolCall: { id: "call-1", name: "run_command", args: { Cwd: "/w", CommandLine: "echo hi" } },
+		});
+		assert.ok(first.ticket);
+		assert.equal(dup.ticket, first.ticket, "identical call with reordered keys dedupes");
+		handle.approvals.resolve(first.ticket, { allow: true });
+
+		// Same toolCall.id with different command, different conversation, or different route must NOT reuse the approved ticket.
+		const diffArgs = await post(handle.token, {
+			...baseCall,
+			toolCall: { id: "call-1", name: "run_command", args: { CommandLine: "rm -rf /tmp/x", Cwd: "/w" } },
+		});
+		const diffConv = await post(handle.token, { ...baseCall, conversationId: "conv-2" });
+		const diffRoute = await post(routeB.token, baseCall);
+		assert.notEqual(diffArgs.ticket, first.ticket);
+		assert.notEqual(diffConv.ticket, first.ticket);
+		assert.notEqual(diffRoute.ticket, first.ticket);
+		assert.equal(parkedA.length, 3);
+		assert.equal(parkedB.length, 1);
+	} finally {
+		routeB.remove();
+		await handle.close();
+	}
+});

@@ -497,3 +497,15 @@ test("dedicated gate tool hides declarations, keeps schema, and rejects non-mark
 	);
 	assert.equal(log.length, 0);
 });
+
+test("mapNativeToGate keeps malformed known mutating tools fail-closed under gateTools all", () => {
+	assert.equal(mapNativeToGate("edit_file", { Path: "/w/a.ts", Edits: [] }, "all"), null);
+	assert.equal(mapNativeToGate("write_file", { Content: "missing path" }, "all"), null);
+	assert.equal(mapNativeToGate("replace_file_content", { TargetFile: "" }, "all"), null);
+	assert.equal(mapNativeToGate("multi_replace_file_content", { TargetFile: "/w/a.ts", ReplacementChunks: [] }, "all"), null);
+	// Non-mutating tools still map under gateTools all.
+	assert.deepEqual(mapNativeToGate("search_web", { query: "test" }, "all"), {
+		kind: "tool",
+		input: { tool: "search_web", args: { query: "test" } },
+	});
+});

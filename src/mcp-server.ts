@@ -46,6 +46,30 @@ import { pidTag } from "./omp/runtime.ts";
 const SKIP_CIRCULAR = new Set(["AskAntigravity"]);
 
 const BRIDGE_MCP_KEY = "pi-antigravity-bridge";
+
+function stableJson(value: unknown): string | null {
+	const seen = new WeakSet<object>();
+	const canonical = (v: unknown): unknown => {
+		if (v === null || typeof v !== "object") return v;
+		if (seen.has(v)) throw new Error("cycle");
+		seen.add(v);
+		try {
+			if (Array.isArray(v)) return v.map(canonical);
+			const out: Record<string, unknown> = {};
+			for (const key of Object.keys(v as Record<string, unknown>).sort()) {
+				out[key] = canonical((v as Record<string, unknown>)[key]);
+			}
+			return out;
+		} finally {
+			seen.delete(v);
+		}
+	};
+	try {
+		return JSON.stringify(canonical(value));
+	} catch {
+		return null;
+	}
+}
 /** Shared-secret header every bridge request must carry. Exported: the ACP
  *  engine's mcpServers registration needs the same header name (the stream
  *  engine gets it via .agents/mcp_config.json; ACP gets it via headers[]). */
@@ -407,13 +431,25 @@ export async function startMcpServer(
 			name: string;
 			since: number;
 			timer: NodeJS.Timeout;
-			callId?: string;
+			dedupeKey?: string;
 			terminal?: ApprovalDecision;
 			terminalTimer?: NodeJS.Timeout;
 		}
 	>();
-	// agy toolCall.id -> ticket, so a duplicate hook fire joins the live park.
+	// Scoped approval fingerprint -> ticket, so a duplicate hook fire for the
+	// same surface, conversation, toolCall.id, tool name, and arguments joins
+	// the live park without letting a different call reuse an approval.
 	const callTickets = new Map<string, string>();
+	const surfaceIds = new WeakMap<McpBridgeDeps, number>();
+	let nextSurfaceId = 1;
+	const surfaceIdFor = (surface: McpBridgeDeps): number => {
+		let id = surfaceIds.get(surface);
+		if (id === undefined) {
+			id = nextSurfaceId++;
+			surfaceIds.set(surface, id);
+		}
+		return id;
+	};
 	const settlePark = (ticket: string, decision: ApprovalDecision): boolean => {
 		const p = parks.get(ticket);
 		if (!p || p.terminal) return false;
@@ -421,7 +457,7 @@ export async function startMcpServer(
 		clearTimeout(p.timer);
 		p.terminalTimer = setTimeout(() => {
 			parks.delete(ticket);
-			if (p.callId && callTickets.get(p.callId) === ticket) callTickets.delete(p.callId);
+			if (p.dedupeKey && callTickets.get(p.dedupeKey) === ticket) callTickets.delete(p.dedupeKey);
 		}, approvalTerminalTtlMs);
 		p.terminalTimer.unref?.();
 		return true;
@@ -528,8 +564,23 @@ export async function startMcpServer(
 				return;
 			}
 			// Duplicate hook fires for one agy call share its park (issue #79).
+			// Scope to the originating surface, conversation, cwd, tool name,
+			// and canonical arguments so a reused toolCall.id on a different
+			// session or command never inherits an earlier approval decision.
 			const callId = typeof payload.toolCall.id === "string" && payload.toolCall.id.length > 0 ? payload.toolCall.id : "";
-			const existing = callId ? callTickets.get(callId) : undefined;
+			const convId =
+				typeof payload.conversationId === "string"
+					? payload.conversationId
+					: typeof payload.session_id === "string"
+						? payload.session_id
+						: "";
+			const cwdKey = typeof payload.cwd === "string" ? payload.cwd : "";
+			const argsKey = callId ? stableJson(payload.toolCall.args) : null;
+			const dedupeKey =
+				callId && argsKey !== null
+					? `${surfaceIdFor(surface)}\0${convId}\0${cwdKey}\0${callId}\0${payload.toolCall.name}\0${argsKey}`
+					: "";
+			const existing = dedupeKey ? callTickets.get(dedupeKey) : undefined;
 			if (existing && parks.has(existing)) {
 				log("approval-dedupe", { ticket: existing, name: payload.toolCall.name });
 				res.writeHead(200, { "content-type": "application/json" });
@@ -545,8 +596,8 @@ export async function startMcpServer(
 				log("approval-timeout", { ticket, name: payload.toolCall.name });
 			}, approvalTimeoutMs);
 			timer.unref();
-			parks.set(ticket, { name: payload.toolCall.name, since: Date.now(), timer, ...(callId ? { callId } : {}) });
-			if (callId) callTickets.set(callId, ticket);
+			parks.set(ticket, { name: payload.toolCall.name, since: Date.now(), timer, ...(dedupeKey ? { dedupeKey } : {}) });
+			if (dedupeKey) callTickets.set(dedupeKey, ticket);
 			log("approval-parked", { ticket, name: payload.toolCall.name });
 			try {
 				surface.onApproval(ticket, payload);

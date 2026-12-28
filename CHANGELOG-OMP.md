@@ -8,6 +8,7 @@ Changes this fork carries on top of upstream `@estebanforge/pi-antigravity-bridg
 - omp: support `approvals.gateTools: "all"` in the OMP approval gate and `antigravity_native_approval` tool (`read` tier for native reads, argument preview for other native tools), and wire `gate-tools` and `acp-elicitation` toggles in the shared settings menu (approval gate, settings)
 - omp: adapt `/agy sessions` import to OMP's `newSession` and `SessionManager` API (`setSessionName` and post-`newSession` binding when `withSession` is absent) (sessions)
 - omp: inline `typebox/*` submodules such as `typebox/value` in the marketplace bundle while keeping bare `typebox` external for OMP's host facade (packaging)
+- omp: keep malformed known mutating tools fail-closed under `approvals.gateTools: "all"`, scope approval-hook deduplication by surface/conversation/tool/arguments, and route duplicate replay `toolCallId` updates to the active renamed call (approval gate, sessions) [upstreamable]
 - omp: convert fork relative imports to explicit `.ts` specifiers matching upstream's module convention (packaging)
 - omp: tested with OMP 19.8.15 and agy 1.6.4; CI installs OMP 19.8.15 (packaging, docs)
 

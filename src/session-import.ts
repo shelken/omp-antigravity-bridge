@@ -154,6 +154,7 @@ export class SessionReplayImporter {
 	#toolSeq = 0;
 	#timestamp: number;
 	#tick = 0;
+	#activeToolCallId = new Map<string, string>();
 
 	constructor(options: { timestamp?: number } = {}) {
 		this.#timestamp =
@@ -261,6 +262,7 @@ export class SessionReplayImporter {
 			let id = rawId ?? `imported-tool-${++this.#toolSeq}`;
 			if (rawId && this.#seenToolCallIds.has(id)) id = `${id}-${++this.#toolSeq}`;
 			this.#seenToolCallIds.add(id);
+			if (rawId) this.#activeToolCallId.set(rawId, id);
 			const args: Record<string, string> = {
 				tool: toolNameFrom(u.title, u.kind),
 				key: id,
@@ -283,7 +285,8 @@ export class SessionReplayImporter {
 			return;
 		}
 		if (kind === "tool_call_update") {
-			const id = stringField(u.toolCallId);
+			const rawId = stringField(u.toolCallId);
+			const id = rawId ? (this.#activeToolCallId.get(rawId) ?? rawId) : undefined;
 			if (!id) return;
 			const result = this.#toolResults.get(id);
 			if (!result) return;
