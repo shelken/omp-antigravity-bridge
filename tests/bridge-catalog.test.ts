@@ -43,6 +43,29 @@ describe("live Pi bridge catalog", () => {
 		const active = all.map((tool) => tool.name);
 		expect(bridgedPiTools(all, active, "all", new Set(), "stream-json").map((t) => t.name)).toEqual(["web_search", "mcp:files"]);
 	});
+	it("never bridges host context-reset tool new_context while keeping notes/history/context_remaining", () => {
+		const withPosthorse = [
+			...all,
+			{ name: "new_context", sourceInfo: { source: "pi-posthorse" } },
+			{ name: "notes", sourceInfo: { source: "pi-posthorse" } },
+			{ name: "get_context_remaining", sourceInfo: { source: "pi-posthorse" } },
+		];
+		const active = withPosthorse.map((tool) => tool.name);
+		expect(bridgedPiTools(withPosthorse, active, "all", new Set(), "acp").map((t) => t.name)).toEqual([
+			"web_search",
+			"mcp:files",
+			"read",
+			"bash",
+			"notes",
+			"get_context_remaining",
+		]);
+		expect(bridgedPiTools(withPosthorse, active, "all", new Set(), "stream-json").map((t) => t.name)).toEqual([
+			"web_search",
+			"mcp:files",
+			"notes",
+			"get_context_remaining",
+		]);
+	});
 	it("ACP 'all' declares pi's default builtins directly; stream-json keeps them native", () => {
 		const active = all.map((tool) => tool.name);
 		expect(bridgedPiTools(all, active, "all", new Set(), "acp").map((t) => t.name)).toEqual(["web_search", "mcp:files", "read", "bash"]);

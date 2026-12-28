@@ -60,7 +60,11 @@ import path from "node:path";
 import { TurnDiffContext, createExecGitOps, formatInlineDiff, parseEditToolInput } from "./diff-render.ts";
 import { carrierScrubInfo, stageSyspromptAgent } from "./sysprompt-agent.ts";
 import { buildImageNote, stagePromptImages } from "./prompt-images.ts";
-import { FAIL_REASON_AGENT_END, preemptParkedTurnForEphemeral } from "./compaction-preempt.ts";
+import {
+	FAIL_REASON_AGENT_END,
+	preemptParkedTurnForCompaction,
+	preemptParkedTurnForEphemeral,
+} from "./compaction-preempt.ts";
 import {
 	compactOmpUserMessageText,
 	contextSystemPrompt,
@@ -871,6 +875,24 @@ export function rotateSessionOnCompaction(
 	stagedAgentByConversation.delete(existing.conversationId);
 	pendingCompactionHandoff?.add(key);
 	return existing.conversationId;
+}
+
+/** Detect a compaction summary that landed without firing `session_compact`
+ *  (e.g. a Pi `turn_end` boundary reset or fallback rollover). Never fires on
+ *  already-seen summaries or legacy records without a trusted boundary. */
+function hasUnrotatedCompaction(existing: AgySession, messages: Message[]): boolean {
+	const idx = findLastCompactionIdx(messages);
+	if (idx < 0) return false;
+	const summaryId = compactionFingerprint(messages[idx]);
+	if (existing.digestSummaryId !== undefined) {
+		return !ompSameSummary(existing.digestSummaryId, summaryId);
+	}
+	const rawWatermark = existing.lastMessageCount ?? 0;
+	return (
+		rawWatermark > 0 &&
+		existing.digestBoundary !== undefined &&
+		existing.digestBoundary !== boundaryFingerprint(messages[rawWatermark - 1])
+	);
 }
 
 /** Track which content block is currently open so we close-on-switch.
@@ -2325,6 +2347,14 @@ async function runTurnDriver(
 	// A sync fallback that cannot resume the recorded conversation clears this
 	// (see the dispatch fallback): the digest flow then runs as if unbound.
 	let existing = ephemeral ? null : store.get(key);
+	if (existing && hasUnrotatedCompaction(existing, context.messages)) {
+		const rotated = rotateSessionOnCompaction(store, key, deps.pendingCompactionHandoff);
+		if (rotated) {
+			deps.log?.("unannounced-compaction-rotate", { key, previousConversation: rotated }, "info");
+			await preemptParkedTurnForCompaction(deps.driver, deps.roundTrips, { log: deps.log });
+			existing = null;
+		}
+	}
 	const compactionHandoff =
 		!ephemeral && !existing?.conversationId && Boolean(deps.pendingCompactionHandoff?.has(key));
 	const compactionDelivery = createCompactionDeliveryTracker({

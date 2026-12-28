@@ -85,6 +85,10 @@ const BRIDGE_INTERNAL_TOOLS = new Set([
 	CALL_TOOL_NAME,
 	// OMP approval round-trip tool: provider-emitted only, never agy-callable.
 	OMP_APPROVAL_TOOL_NAME,
+	// Host context-reset tool (e.g. pi-posthorse): committing a compaction
+	// boundary at turn_end drops the toolResult before the bridge resolves it,
+	// stranding the MCP round-trip until timeout.
+	"new_context",
 ]);
 
 const DEFAULT_INPUT_SCHEMA: object = { type: "object", properties: {}, additionalProperties: true };

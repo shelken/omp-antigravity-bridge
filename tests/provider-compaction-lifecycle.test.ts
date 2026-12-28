@@ -1406,6 +1406,83 @@ test.each(["stream-json", "acp"] as const)(`[%s] orphaned escalation redelivers 
 	}
 });
 
+test("unannounced compaction boundary (no session_compact) rotates binding once per new summary", async () => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "agy-unannounced-compact-"));
+	try {
+		const store = new SessionStore(path.join(dir, "sessions.json"));
+		const requests: DriverTurnRequest[] = [];
+		const driver = makeFakeDriver(
+			[
+				{ outcome: okOutcome("conv-1", "remembered") },
+				{ outcome: okOutcome("conv-2", "fresh-1") },
+				{ outcome: okOutcome("conv-2", "steady") },
+				{ outcome: okOutcome("conv-3", "fresh-2") },
+			],
+			requests,
+		);
+		const rt = new ToolRoundTrips(driver);
+		const handoff = new Set<string>();
+		const streamSimple = createStreamSimple({
+			entries: [{ id: model.id, full: "gemini-3.8-flash" }],
+			store,
+			driver,
+			acpDriver: driver,
+			engine: "acp",
+			roundTrips: rt,
+			pendingCompactionHandoff: handoff,
+		});
+		const opts = { cwd: dir, sessionId: "boundary-sess" } as unknown as SimpleStreamOptions;
+		const key = sessionKey(opts, dir, "acp");
+
+		// Turn 1: bind conv-1 with normal user prompt.
+		await drainTerminal(streamSimple(model, normalizeContext({ messages: [user("plant marker", 1000)] }), opts));
+		assert.equal(store.get(key)?.conversationId, "conv-1");
+
+		// Turn 2: simulate Pi turn_end boundary rollover (no session_compact fired).
+		await drainTerminal(
+			streamSimple(
+				model,
+				normalizeContext({ messages: [compaction("first rollover summary", 2000), user("continue 1", 2100)] }),
+				opts,
+			),
+		);
+		assert.equal(requests[1]?.conversationId, null, "must start a fresh agy conversation");
+		assert.match(requests[1]?.contextBlock?.text ?? "", /first rollover summary/);
+		assert.equal(store.get(key)?.conversationId, "conv-2");
+
+		// Turn 3: same summary stays on conv-2 (must not rotate on steady state).
+		await drainTerminal(
+			streamSimple(
+				model,
+				normalizeContext({
+					messages: [
+						compaction("first rollover summary", 2000),
+						user("continue 1", 2100),
+						assistantMsg("fresh-1", "antigravity", 2200),
+						user("follow up", 2300),
+					],
+				}),
+				opts,
+			),
+		);
+		assert.equal(requests[2]?.conversationId, "conv-2", "steady state must reuse conv-2");
+
+		// Turn 4: second unannounced compaction summary must rotate again to conv-3.
+		await drainTerminal(
+			streamSimple(
+				model,
+				normalizeContext({ messages: [compaction("second rollover summary", 3000), user("continue 2", 3100)] }),
+				opts,
+			),
+		);
+		assert.equal(requests[3]?.conversationId, null, "second summary must start a fresh conversation");
+		assert.match(requests[3]?.contextBlock?.text ?? "", /second rollover summary/);
+		assert.equal(store.get(key)?.conversationId, "conv-3");
+	} finally {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
 function messageText(message: AssistantMessage): string {
 	return message.content
 		.filter((c): c is { type: "text"; text: string } => c.type === "text")
