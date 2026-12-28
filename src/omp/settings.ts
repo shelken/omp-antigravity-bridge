@@ -1,7 +1,7 @@
 // Settings-picker state shared by the pi dialog kit and OMP's native picker.
-import type { AcpConfig, AgyMode, BridgeTools, ThinkingTier } from "../config.js";
-import { toNativeSteps } from "./config.js";
-import { NATIVE_STEPS_ROW_ID } from "./native-steps.js";
+import type { AcpConfig, AgyMode, BridgeTools, GateConfig, GateTools, ThinkingTier } from "../config.ts";
+import { defaultGateAskMode, toNativeSteps } from "./config.ts";
+import { NATIVE_STEPS_ROW_ID } from "./native-steps.ts";
 
 export interface PendingConfig {
 	mode?: AgyMode;
@@ -17,10 +17,16 @@ export interface PendingConfig {
 	digest?: boolean;
 	systemPrompt?: boolean;
 	acp?: Partial<AcpConfig>;
+	approvals?: GateConfig;
 }
 
 /** Apply one cycled picker row to `pending`. Both hosts' menus call this. */
-export function applySettingsChange(pending: PendingConfig, id: string, newValue: string): void {
+export function applySettingsChange(
+	pending: PendingConfig,
+	id: string,
+	newValue: string,
+	currentApprovals?: GateConfig,
+): void {
 	if (id === "mode") {
 		pending.mode = newValue as AgyMode;
 	} else if (id === "readonly") {
@@ -31,6 +37,13 @@ export function applySettingsChange(pending: PendingConfig, id: string, newValue
 		pending.defaultModel = newValue;
 	} else if (id === "thinking") {
 		pending.defaultThinking = newValue as ThinkingTier;
+	} else if (id === "gate-tools") {
+		const base: GateConfig = currentApprovals ?? pending.approvals ?? {
+			gateMode: "auto",
+			mode: defaultGateAskMode(),
+			gateTools: "changes",
+		};
+		pending.approvals = { ...base, ...pending.approvals, gateTools: newValue as GateTools };
 	} else if (id === "ask") {
 		pending.askTool = newValue === "on";
 	} else if (id === "web") {
@@ -49,6 +62,8 @@ export function applySettingsChange(pending: PendingConfig, id: string, newValue
 		pending.acp = { ...pending.acp, sessionTimeoutMs: Number(newValue) };
 	} else if (id === "acp-session-retry") {
 		pending.acp = { ...pending.acp, sessionRetryOnTimeout: newValue === "on" };
+	} else if (id === "acp-elicitation") {
+		pending.acp = { ...pending.acp, elicitation: newValue === "on" };
 	} else if (id === NATIVE_STEPS_ROW_ID) {
 		pending.acp = { ...pending.acp, nativeSteps: toNativeSteps(newValue) };
 	}

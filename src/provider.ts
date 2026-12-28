@@ -1639,7 +1639,7 @@ export class ToolRoundTrips {
 		// never shadowed); under pi, the configured shadow/dedicated gate tool with markers.
 		const gateTool = gateToolName(mapped.kind, this.#approvalGateMode);
 		const call = isOmpHost()
-			? ompApprovalToolCall(native, mapped.input, ticket)
+			? ompApprovalToolCall(native, mapped.input, ticket, mapped.kind)
 			: {
 					name: gateTool,
 					args: {

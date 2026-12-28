@@ -66,7 +66,7 @@ function session(kind?: "main" | "sub") {
 }
 
 let tmp: string;
-const ENV_KEYS = ["HOME", "PI_CODING_AGENT_DIR", "AGY_BIN", "AGY_ENGINE", "AGY_APPROVALS", "ACP_FAKE_SCENARIO"] as const;
+const ENV_KEYS = ["HOME", "PI_CODING_AGENT_DIR", "AGY_BIN", "AGY_ENGINE", "AGY_APPROVALS", "AGY_APPROVALS_GATE_TOOLS", "ACP_FAKE_SCENARIO"] as const;
 const savedEnv = new Map<string, string | undefined>(ENV_KEYS.map((key) => [key, process.env[key]]));
 
 beforeEach(() => {
@@ -152,6 +152,25 @@ describe("approval-gate wiring", () => {
 		} finally {
 			await second.shutdown();
 			await first.shutdown();
+		}
+	}, 30_000);
+
+	it("OMP: approvals.gateTools all stages the catch-all PreToolUse matcher", async () => {
+		__setHostForTests("omp");
+		process.env.AGY_APPROVALS = "shadow";
+		process.env.AGY_APPROVALS_GATE_TOOLS = "all";
+		const main = session("main");
+		await main.start();
+		try {
+			const hooksPath = path.join(bridgeMcpConfigDir(), ".agents", "hooks.json");
+			const hooks = JSON.parse(fs.readFileSync(hooksPath, "utf8")) as Record<
+				string,
+				{ PreToolUse?: Array<{ matcher?: string }> }
+			>;
+			const matchers = Object.values(hooks).flatMap((group) => (group.PreToolUse ?? []).map((entry) => entry.matcher));
+			expect(matchers).toContain(".*");
+		} finally {
+			await main.shutdown();
 		}
 	}, 30_000);
 

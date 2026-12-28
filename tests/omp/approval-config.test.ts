@@ -29,7 +29,7 @@ afterEach(() => {
 
 test("under OMP approvals.mode defaults to inherit; explicit file and env values win", () => {
 	__setHostForTests("omp");
-	assert.deepEqual(loadConfig(cfg).approvals, { gateMode: "auto", mode: "inherit" });
+	assert.deepEqual(loadConfig(cfg).approvals, { gateMode: "auto", mode: "inherit", gateTools: "changes" });
 	fs.writeFileSync(cfg, JSON.stringify({ approvals: { mode: "ask" } }));
 	assert.equal(loadConfig(cfg).approvals.mode, "ask");
 	fs.writeFileSync(cfg, JSON.stringify({ approvals: { mode: "bogus" } }));
@@ -52,12 +52,12 @@ test("saving under OMP never bakes ask over the inherit default", () => {
 	saveConfig({ mode: "accept-edits" }, cfg);
 	const raw: unknown = JSON.parse(fs.readFileSync(cfg, "utf8"));
 	assert.ok(typeof raw === "object" && raw !== null && "approvals" in raw);
-	assert.deepEqual(raw.approvals, { gateMode: "auto", mode: "inherit" });
+	assert.deepEqual(raw.approvals, { gateMode: "auto", mode: "inherit", gateTools: "changes" });
 	assert.equal(loadConfig(cfg).approvals.mode, "inherit");
 
 	fs.writeFileSync(cfg, JSON.stringify({ approvals: { gateMode: "shadow" } }));
 	saveConfig({ mode: "accept-edits" }, cfg);
 	const raw2: unknown = JSON.parse(fs.readFileSync(cfg, "utf8"));
 	assert.ok(typeof raw2 === "object" && raw2 !== null && "approvals" in raw2);
-	assert.deepEqual(raw2.approvals, { gateMode: "shadow", mode: "inherit" });
+	assert.deepEqual(raw2.approvals, { gateMode: "shadow", mode: "inherit", gateTools: "changes" });
 });

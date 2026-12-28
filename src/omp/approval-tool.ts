@@ -20,15 +20,18 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { AgentToolResult, Theme } from "@earendil-works/pi-coding-agent";
-import { textRows, type RowsComponent } from "./rows.js";
+import { textRows, type RowsComponent } from "./rows.ts";
 import { Type } from "typebox";
-import type { GateAskMode } from "../config.js";
+import type { GateAllKind } from "../approval-gate.ts";
+import type { GateAskMode } from "../config.ts";
 
 /** Tool name the provider emits for an approval round-trip under OMP. */
 export const OMP_APPROVAL_TOOL_NAME = "antigravity_native_approval";
 
-/** The only gated agy tool that runs code; everything else writes files. */
+/** The only gated agy tool that runs code. */
 const EXEC_NATIVE_TOOL = "run_command";
+/** Native file-read tools gated under approvals.gateTools: "all". */
+const READ_NATIVE_TOOLS = new Set(["read_file", "view_file"]);
 const MAX_CONTENT_CHARS = 600;
 const MAX_DIFF_LINES = 40;
 const MAX_ROW_DETAIL_CHARS = 200;
@@ -67,11 +70,21 @@ export interface OmpApprovalToolDeps {
 const OMP_APPROVAL_PARAMETERS = Type.Object(
 	{
 		tool: Type.String({ description: "Antigravity native tool awaiting approval." }),
+		kind: Type.Optional(
+			Type.Union([
+				Type.Literal("bash"),
+				Type.Literal("write"),
+				Type.Literal("edit"),
+				Type.Literal("read"),
+				Type.Literal("tool"),
+			]),
+		),
 		command: Type.Optional(Type.String()),
 		cwd: Type.Optional(Type.String()),
 		path: Type.Optional(Type.String()),
 		content: Type.Optional(Type.String()),
 		edits: Type.Optional(Type.Array(Type.Object({ oldText: Type.String(), newText: Type.String() }))),
+		args: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
 		__agyTicket: Type.String({ description: "Internal approval ticket. Never fabricate." }),
 	},
 	{ additionalProperties: false },
@@ -98,11 +111,13 @@ export interface OmpApprovalToolDefinition {
 
 interface ApprovalArgs {
 	tool: string;
+	kind?: GateAllKind;
 	command?: string;
 	cwd?: string;
 	path?: string;
 	content?: string;
 	edits: Array<{ oldText: string; newText: string }>;
+	args?: Record<string, unknown>;
 	ticket: string;
 }
 
@@ -114,6 +129,12 @@ function str(value: unknown): string | undefined {
 	return typeof value === "string" ? value : undefined;
 }
 
+function gateKind(value: unknown): GateAllKind | undefined {
+	return value === "bash" || value === "write" || value === "edit" || value === "read" || value === "tool"
+		? value
+		: undefined;
+}
+
 function readArgs(args: unknown): ApprovalArgs {
 	const r = isRecord(args) ? args : {};
 	const edits = Array.isArray(r.edits)
@@ -121,20 +142,32 @@ function readArgs(args: unknown): ApprovalArgs {
 		: [];
 	return {
 		tool: str(r.tool) ?? "",
+		kind: gateKind(r.kind),
 		command: str(r.command),
 		cwd: str(r.cwd),
 		path: str(r.path),
 		content: str(r.content),
 		edits,
+		args: isRecord(r.args) ? r.args : undefined,
 		ticket: str(r.__agyTicket) ?? "",
 	};
 }
 
+function effectiveTier(a: ApprovalArgs): OmpToolTier {
+	if (a.kind === "bash" || a.tool === EXEC_NATIVE_TOOL) return "exec";
+	if (a.kind === "read" || READ_NATIVE_TOOLS.has(a.tool)) return "read";
+	return "write";
+}
+
 /** The OMP builtin an agy action stands in for: its tools.approval policy
- *  is the one the user wrote for that kind of action. */
-function mirroredBuiltin(a: ApprovalArgs): "bash" | "edit" | "write" {
-	if (a.tool === EXEC_NATIVE_TOOL) return "bash";
-	return a.edits.length > 0 ? "edit" : "write";
+ *  is the one the user wrote for that kind of action. Generic native tools
+ *  under gateTools "all" mirror no single builtin and follow OMP's mode
+ *  (or an explicit policy on antigravity_native_approval). */
+function mirroredBuiltin(a: ApprovalArgs): "bash" | "edit" | "write" | "read" | undefined {
+	if (a.kind === "bash" || a.tool === EXEC_NATIVE_TOOL) return "bash";
+	if (a.kind === "read" || READ_NATIVE_TOOLS.has(a.tool)) return "read";
+	if (a.kind === "tool") return undefined;
+	return a.kind === "edit" || a.edits.length > 0 ? "edit" : "write";
 }
 
 function ompApprovalDecision(
@@ -143,7 +176,7 @@ function ompApprovalDecision(
 	hostPolicies: OmpApprovalToolDeps["hostPolicies"],
 ): OmpApprovalDecision {
 	const a = readArgs(args);
-	const tier: OmpToolTier = a.tool === EXEC_NATIVE_TOOL ? "exec" : "write";
+	const tier = effectiveTier(a);
 	switch (mode) {
 		case "deny":
 			return { tier, policy: "deny", reason: "approvals.mode is deny" };
@@ -156,6 +189,7 @@ function ompApprovalDecision(
 			const policies = hostPolicies?.();
 			if (!policies || policies[OMP_APPROVAL_TOOL_NAME] !== undefined) return tier;
 			const builtin = mirroredBuiltin(a);
+			if (!builtin) return tier;
 			const policy = policies[builtin];
 			return policy ? { tier, policy, reason: `tools.approval.${builtin}` } : tier;
 		}
@@ -180,9 +214,20 @@ function shortDiff(edits: ApprovalArgs["edits"]): string[] {
 function formatOmpApprovalDetails(args: unknown): string[] {
 	const a = readArgs(args);
 	const lines = [`Antigravity native tool: ${a.tool || "(unknown)"}`];
-	if (a.tool === EXEC_NATIVE_TOOL) {
+	if (a.kind === "bash" || a.tool === EXEC_NATIVE_TOOL) {
 		lines.push(`Command: ${a.command ?? "(missing)"}`);
 		if (a.cwd) lines.push(`Cwd: ${a.cwd}`);
+		return lines;
+	}
+	if (a.kind === "tool") {
+		if (a.path) lines.push(`File: ${a.path}`);
+		if (a.args && Object.keys(a.args).length > 0) {
+			try {
+				lines.push(`Args:\n${truncate(JSON.stringify(a.args, null, 2), MAX_CONTENT_CHARS)}`);
+			} catch {
+				lines.push("Args: (unserializable)");
+			}
+		}
 		return lines;
 	}
 	lines.push(`File: ${a.path ?? "(missing)"}`);
@@ -246,8 +291,17 @@ export function ompApprovalToolCall(
 	native: string,
 	input: Record<string, unknown>,
 	ticket: string,
+	kind?: GateAllKind,
 ): { name: string; args: Record<string, unknown> } {
-	return { name: OMP_APPROVAL_TOOL_NAME, args: { tool: native, ...input, __agyTicket: ticket } };
+	return {
+		name: OMP_APPROVAL_TOOL_NAME,
+		args: {
+			...input,
+			tool: native,
+			...(kind ? { kind } : {}),
+			__agyTicket: ticket,
+		},
+	};
 }
 
 export function createOmpApprovalTool(deps: OmpApprovalToolDeps): OmpApprovalToolDefinition {

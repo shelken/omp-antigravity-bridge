@@ -5,8 +5,9 @@ import type { AgyArtifact } from "../../src/artifacts.js";
 import { showTasksBrowser } from "../../src/tasks-ui.js";
 import type { AgyTask } from "../../src/tasks.js";
 import { __setHostForTests } from "../../src/omp/host.js";
-import { ompSettingsMenu } from "../../src/omp/pickers.js";
-import { loadTextWrap, textRows } from "../../src/omp/rows.js";
+import { ompSettingsMenu } from "../../src/omp/pickers.ts";
+import { loadTextWrap, textRows } from "../../src/omp/rows.ts";
+import { applySettingsChange, type PendingConfig } from "../../src/omp/settings.ts";
 
 interface SelectOption {
 	label: string;
@@ -343,5 +344,15 @@ describe("AskAntigravity renderResult on OMP tool cards", () => {
 		expect(rendered).toContain("✗ AskAntigravity error");
 		expect(rendered).not.toContain("◉");
 		expect(rendered).not.toContain("✓");
+	});
+});
+
+describe("applySettingsChange", () => {
+	it("records gate-tools and acp-elicitation toggles while preserving existing approvals fields", () => {
+		const pending: PendingConfig = {};
+		applySettingsChange(pending, "gate-tools", "all", { gateMode: "shadow", mode: "inherit", gateTools: "changes" });
+		applySettingsChange(pending, "acp-elicitation", "on");
+		expect(pending.approvals).toEqual({ gateMode: "shadow", mode: "inherit", gateTools: "all" });
+		expect(pending.acp).toEqual({ elicitation: true });
 	});
 });

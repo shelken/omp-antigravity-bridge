@@ -56,10 +56,12 @@ test("the model-facing schema carries exactly the approval payload, top-level", 
 	assert.ok(isRecord(schema.properties));
 	assert.deepEqual(Object.keys(schema.properties).sort(), [
 		"__agyTicket",
+		"args",
 		"command",
 		"content",
 		"cwd",
 		"edits",
+		"kind",
 		"path",
 		"tool",
 	]);
@@ -215,4 +217,32 @@ test("execute approves a live ticket without asking again, and refuses forged or
 	const aborted = new AbortController();
 	aborted.abort();
 	await assert.rejects(tool.execute("call-4", writeArgs, aborted.signal), /aborted before a decision/);
+});
+
+test("gateTools all: native reads use read tier and generic tools format their args under write tier", () => {
+	__setHostForTests("omp");
+	try {
+		const readArgs = { tool: "read_file", kind: "read", path: "/work/secret.env", __agyTicket: "t-live" };
+		const otherArgs = {
+			tool: "search_web",
+			kind: "tool",
+			args: { query: "omp bridge" },
+			__agyTicket: "t-live",
+		};
+		const tool = makeTool({ hostPolicies: policiesFromOmp({ read: "prompt", write: "deny" }) });
+		assert.deepEqual(tool.approval(readArgs), { tier: "read", policy: "prompt", reason: "tools.approval.read" });
+		// Generic native tools do not mirror write/edit/bash policies; they fall back to the write tier.
+		assert.equal(tool.approval(otherArgs), "write");
+		assert.deepEqual(tool.formatApprovalDetails(readArgs), [
+			"Antigravity native tool: read_file",
+			"File: /work/secret.env",
+		]);
+		const otherDetails = tool.formatApprovalDetails(otherArgs).join("\n");
+		assert.match(otherDetails, /Antigravity native tool: search_web/);
+		assert.match(otherDetails, /"query": "omp bridge"/);
+		assert.deepEqual(tool.approvalCacheTargets(readArgs), ["/work/secret.env"]);
+		assert.equal(tool.approvalCacheTargets(otherArgs), undefined);
+	} finally {
+		__setHostForTests(undefined);
+	}
 });

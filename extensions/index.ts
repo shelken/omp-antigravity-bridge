@@ -1674,7 +1674,7 @@ export default async function (pi: ExtensionAPI): Promise<void> {
 					// approval tool instead of shadowed builtins (src/omp/approval-gate.ts).
 					const gateTools = cfg.approvals.gateTools;
 					realm.setApprovalGateTools(gateTools);
-					wireOmpApprovalGate(pi, { first: r.first, handle: r.handle, mode, parkBudgetMs: APPROVAL_PARK_MS, log: fileLog.log.bind(fileLog) });
+					wireOmpApprovalGate(pi, { first: r.first, handle: r.handle, mode, gateTools, parkBudgetMs: APPROVAL_PARK_MS, log: fileLog.log.bind(fileLog) });
 					// Wired only after the approval tool is registered, as below.
 					roundTrips.approvalGateTools = gateTools;
 					roundTrips.approvalPark = r.handle.approvals;
@@ -2917,7 +2917,7 @@ async function openAgyPicker(ui: ExtensionUIContext, ctx: AgyCommandCtx): Promis
 	const dialogs = isOmpHost() ? undefined : await importLegacyDialogs();
 	const subtitle = `Config file: ${configPath()} — ${dialogs === undefined ? "closing asks before saving" : "changes save when the dialog closes"}`;
 	const resolved = dialogs === undefined
-		? await ompSettingsMenu(ui, { title: "Antigravity provider", subtitle, rows, onChange: (id, newValue) => applySettingsChange(pending, id, newValue) })
+		? await ompSettingsMenu(ui, { title: "Antigravity provider", subtitle, rows, onChange: (id, newValue) => applySettingsChange(pending, id, newValue, config.approvals) })
 		: await ui.custom<string | undefined>(
 			(host, theme, _kb, done) => {
 				const menu = new dialogs.DialogMenu(
@@ -2929,7 +2929,7 @@ async function openAgyPicker(ui: ExtensionUIContext, ctx: AgyCommandCtx): Promis
 						rows,
 						footer: "↑↓ navigate · Enter/Space cycle · Type to search · Esc close",
 						onChange: (id: string, newValue: string) => {
-							applySettingsChange(pending, id, newValue);
+							applySettingsChange(pending, id, newValue, config.approvals);
 						},
 					},
 					(rowId: string) => done(rowId),
