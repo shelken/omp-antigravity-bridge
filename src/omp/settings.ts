@@ -1,6 +1,6 @@
 // Settings-picker state shared by the pi dialog kit and OMP's native picker.
 import type { AcpConfig, AgyMode, BridgeTools, GateConfig, GateTools, ThinkingTier } from "../config.ts";
-import { defaultGateAskMode, toNativeSteps } from "./config.ts";
+import { toNativeSteps } from "./config.ts";
 import { NATIVE_STEPS_ROW_ID } from "./native-steps.ts";
 
 export interface PendingConfig {
@@ -17,16 +17,11 @@ export interface PendingConfig {
 	digest?: boolean;
 	systemPrompt?: boolean;
 	acp?: Partial<AcpConfig>;
-	approvals?: GateConfig;
+	approvals?: Partial<GateConfig>;
 }
 
 /** Apply one cycled picker row to `pending`. Both hosts' menus call this. */
-export function applySettingsChange(
-	pending: PendingConfig,
-	id: string,
-	newValue: string,
-	currentApprovals?: GateConfig,
-): void {
+export function applySettingsChange(pending: PendingConfig, id: string, newValue: string): void {
 	if (id === "mode") {
 		pending.mode = newValue as AgyMode;
 	} else if (id === "readonly") {
@@ -38,12 +33,7 @@ export function applySettingsChange(
 	} else if (id === "thinking") {
 		pending.defaultThinking = newValue as ThinkingTier;
 	} else if (id === "gate-tools") {
-		const base: GateConfig = currentApprovals ?? pending.approvals ?? {
-			gateMode: "auto",
-			mode: defaultGateAskMode(),
-			gateTools: "changes",
-		};
-		pending.approvals = { ...base, ...pending.approvals, gateTools: newValue as GateTools };
+		pending.approvals = { ...pending.approvals, gateTools: newValue as GateTools };
 	} else if (id === "ask") {
 		pending.askTool = newValue === "on";
 	} else if (id === "web") {

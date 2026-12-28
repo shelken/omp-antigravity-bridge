@@ -60,4 +60,12 @@ test("saving under OMP never bakes ask over the inherit default", () => {
 	const raw2: unknown = JSON.parse(fs.readFileSync(cfg, "utf8"));
 	assert.ok(typeof raw2 === "object" && raw2 !== null && "approvals" in raw2);
 	assert.deepEqual(raw2.approvals, { gateMode: "shadow", mode: "inherit", gateTools: "changes" });
+
+	// Partial approvals patches merge onto raw file values and never bake active env overrides.
+	process.env.AGY_APPROVALS = "dedicated";
+	process.env.AGY_APPROVALS_MODE = "deny";
+	saveConfig({ approvals: { gateTools: "all" } }, cfg);
+	const raw3: unknown = JSON.parse(fs.readFileSync(cfg, "utf8"));
+	assert.ok(typeof raw3 === "object" && raw3 !== null && "approvals" in raw3);
+	assert.deepEqual(raw3.approvals, { gateMode: "shadow", mode: "inherit", gateTools: "all" });
 });

@@ -1,6 +1,7 @@
 // OMP-specific bridge catalog selection. See OMP's getAllToolInfos():
 // source is "builtin" | "mcp" | "sdk" | "extension"; sourceInfo.path is the
 // registering file or a synthetic `<source:name>` placeholder.
+import { PI_DEFAULT_TOOL_NAMES } from "../builtin-tools.ts";
 import { isOmpHost } from "./host.ts";
 
 export interface OmpCatalogTool {
@@ -64,9 +65,17 @@ export function isOmpReadOnlyBuiltin(tool: OmpCatalogTool): boolean {
  *  `yield`, which a subagent running on an agy model needs to report back. */
 const OMP_TRANSCRIPT_CONTROL_TOOLS: ReadonlySet<string> = new Set(["checkpoint", "rewind", "new_context"]);
 
-/** pi's default builtin names (bridge-catalog's PI_DEFAULT_TOOLS) plus OMP's
- *  `glob`: the catalog keeps these engine-gated, direct on ACP only. */
-const ENGINE_GATED_BUILTINS: ReadonlySet<string> = new Set(["read", "bash", "edit", "write", "grep", "find", "ls", ...OMP_EXTRA_DEFAULT_TOOLS]);
+/** pi's default builtin names (PI_DEFAULT_TOOL_NAMES) plus OMP's `glob`:
+ *  the catalog keeps these engine-gated, direct on ACP only. */
+const ENGINE_GATED_BUILTINS: ReadonlySet<string> = new Set([...PI_DEFAULT_TOOL_NAMES, ...OMP_EXTRA_DEFAULT_TOOLS]);
+
+/** Direct core-builtin candidates for ACP tool notes: OMP exposes `glob`
+ *  directly and does not ship `ls`. */
+export function hostDefaultBuiltinNames(): readonly string[] {
+	return isOmpHost()
+		? [...PI_DEFAULT_TOOL_NAMES.filter((name) => name !== "ls"), ...OMP_EXTRA_DEFAULT_TOOLS]
+		: PI_DEFAULT_TOOL_NAMES;
+}
 
 /** OMP builtins that only run pi-side (ask, task, todo, lsp, eval,
  *  web_search, ...). agy has no native twin for most of them; `web_search`

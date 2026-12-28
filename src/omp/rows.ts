@@ -13,8 +13,15 @@ export interface RowsComponent {
 }
 
 type Wrap = (text: string, width: number) => string[];
+type Measure = (text: string) => number;
 
 let wrapText: Wrap | undefined;
+let measureWidth: Measure | undefined;
+
+function fallbackVisibleWidth(text: string): number {
+	// eslint-disable-next-line no-control-regex
+	return text.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, "").length;
+}
 
 /** Load the host's wrap once per process. Under pi a failure propagates (its
  *  pi-tui is always present). Under OMP 19.1 the root module still exports
@@ -22,20 +29,25 @@ let wrapText: Wrap | undefined;
 export async function loadTextWrap(): Promise<void> {
 	if (wrapText) return;
 	if (!isOmpHost()) {
-		wrapText = (await importLegacyPiTui()).wrapTextWithAnsi as Wrap;
+		const tui = await importLegacyPiTui();
+		wrapText = tui.wrapTextWithAnsi as Wrap;
+		if (typeof tui.visibleWidth === "function") measureWidth = tui.visibleWidth as Measure;
 		return;
 	}
 	try {
 		const legacyRoot = await import("@oh-my-pi/pi-tui");
 		if (typeof legacyRoot.wrapTextWithAnsi === "function") {
 			wrapText = legacyRoot.wrapTextWithAnsi as Wrap;
+			if (typeof legacyRoot.visibleWidth === "function") measureWidth = legacyRoot.visibleWidth as Measure;
 			return;
 		}
 	} catch {
 		// Not running under OMP, or no root helper on this version.
 	}
 	try {
-		wrapText = (await import("@oh-my-pi/pi-tui/text/width")).wrap;
+		const widthMod = await import("@oh-my-pi/pi-tui/text/width");
+		wrapText = widthMod.wrap;
+		if (typeof widthMod.visibleWidth === "function") measureWidth = widthMod.visibleWidth as Measure;
 	} catch {
 		// Not running under OMP.
 	}
@@ -58,15 +70,26 @@ export function textRows(text: string, options?: TextRowsOptions): RowsComponent
 	return {
 		render(width) {
 			if (!normalized) return [];
-			if (width !== cachedWidth) {
-				cachedWidth = width;
-				const innerWidth = Math.max(1, width - padX * 2);
+			const totalWidth = Math.max(1, width);
+			if (totalWidth !== cachedWidth) {
+				cachedWidth = totalWidth;
+				const effectivePadX = Math.min(padX, Math.max(0, Math.floor((totalWidth - 1) / 2)));
+				const innerWidth = Math.max(1, totalWidth - effectivePadX * 2);
 				const wrapped = wrapText ? wrapText(normalized, innerWidth) : normalized.split("\n");
-				const pad = padX > 0 ? " ".repeat(padX) : "";
-				const padded = pad ? wrapped.map((line) => `${pad}${line}${pad}`) : wrapped;
-				const blank = padY > 0 ? Array.from({ length: padY }, () => "") : [];
-				const rows = blank.length > 0 ? [...blank, ...padded, ...blank] : padded;
-				cachedRows = bg ? rows.map((line) => bg(line)) : rows;
+				const leftPad = effectivePadX > 0 ? " ".repeat(effectivePadX) : "";
+				const widthOf = measureWidth ?? fallbackVisibleWidth;
+				const body = bg
+					? wrapped.map((line) => {
+							const prefixed = `${leftPad}${line}`;
+							const rightFill = Math.max(0, totalWidth - widthOf(prefixed));
+							return bg(`${prefixed}${" ".repeat(rightFill)}`);
+						})
+					: leftPad
+						? wrapped.map((line) => `${leftPad}${line}`)
+						: wrapped;
+				const blankLine = bg ? bg(" ".repeat(totalWidth)) : "";
+				const blank = padY > 0 ? Array.from({ length: padY }, () => blankLine) : [];
+				cachedRows = blank.length > 0 ? [...blank, ...body, ...blank] : body;
 			}
 			return cachedRows;
 		},

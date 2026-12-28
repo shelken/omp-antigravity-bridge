@@ -822,7 +822,8 @@ export async function registerAskAntigravityTool(
 				};
 			}
 			// Provider-parity gate wiring: the delegated spawn must ride the staged gate (driver.ts adds it to every turn) or AskAntigravity is an ungated spawn path around it; gateHooksStaged implies a live listener (a failed listener never stages).
-			const gateWanted = effectiveGateMode(pi, config.approvals.gateMode) !== "off";
+			const gateTools = getGateTools?.() ?? config.approvals.gateTools;
+			const gateWanted = effectiveGateMode(pi, config.approvals.gateMode, gateTools) !== "off";
 			const gateProblem = getGateUnavailable?.();
 			if (gateWanted && (gateProblem || !gateHooksStaged())) {
 				const detail = gateProblem

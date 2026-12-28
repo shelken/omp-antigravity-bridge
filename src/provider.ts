@@ -91,7 +91,7 @@ import {
 } from "./omp/digest-shipment.ts";
 import { isEphemeralCall, isSideTurnSession, ompHandoffBody, ompHandoffDigestCap, withOneshotSystemPrompt } from "./omp/oneshot.ts";
 import { ompSteerCarryText } from "./omp/peer-messages.ts";
-import { isOmpDelegationTool } from "./omp/tool-catalog.ts";
+import { hostDefaultBuiltinNames, isOmpDelegationTool } from "./omp/tool-catalog.ts";
 import { ompReexecArgs } from "./omp/native-reexec.ts";
 import { stampContextTokens } from "./omp/usage.ts";
 
@@ -417,7 +417,7 @@ export function acpToolNote(activeNames: readonly string[]): string {
 	const active = new Set(activeNames);
 	const shells = (["bash", "powershell"] as const).filter((name) => active.has(name));
 	if (shells.length === 0) return "";
-	const listed = PI_DEFAULT_TOOL_NAMES.filter((name) => active.has(name));
+	const listed = hostDefaultBuiltinNames().filter((name) => active.has(name));
 	const shellTool = shells.length > 1 ? "shell tools (bash or powershell)" : `${shells[0]} tool`;
 	const shellCalls = shells.length > 1 ? "shell" : shells[0];
 	return `[ACP note: the Pi Bridge tools (${listed.join(", ")}) are in your tool list; call them directly. Your native file tools such as view_file only read brain artifacts and reject real filesystem paths; for any path on the user's machine use the Pi Bridge file tools. For anything that may run longer than a minute use the Pi Bridge ${shellTool}, never native run_command or execute: a silent native command running longer than five minutes is killed and its result is lost. Bridge ${shellCalls} calls are safe over long waits: the bridge answers STILL RUNNING with a callId and polling delivers the result even after many minutes. Keep native commands for short tasks only.]`;
@@ -2572,14 +2572,15 @@ async function runTurnDriver(
 	// re-reads on the next conversation, the held one keeps its note until then.
 	// Fallback when the probe is absent or throws: every core builtin, minus
 	// powershell off Windows (it only exists there).
-	const fallbackDirect: readonly string[] = PI_DEFAULT_TOOL_NAMES.filter(
+	const defaultPool = hostDefaultBuiltinNames();
+	const fallbackDirect: readonly string[] = defaultPool.filter(
 		(name) => name !== "powershell" || process.platform === "win32",
 	);
 	let activeDirect: readonly string[] = fallbackDirect;
 	try {
 		if (deps.hasActiveTool) {
 			const probe = deps.hasActiveTool;
-			activeDirect = PI_DEFAULT_TOOL_NAMES.filter((name) => probe(name));
+			activeDirect = defaultPool.filter((name) => probe(name));
 		}
 	} catch {
 		activeDirect = fallbackDirect;

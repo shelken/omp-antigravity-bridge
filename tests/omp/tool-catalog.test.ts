@@ -256,4 +256,13 @@ describe("OMP read-only builtin MCP annotations", () => {
 		const { directDefs } = bridgeCatalogSplit(tools, { mode: "all", lean: false });
 		expect(directDefs.every((d) => d.annotations === undefined)).toBe(true);
 	});
+
+	it("treats powershell as engine-gated rather than a pi-side builtin", () => {
+		__setHostForTests("omp");
+		const tools: BridgeToolInfo[] = [
+			{ name: "powershell", sourceInfo: { source: "builtin", path: "<builtin:powershell>" } },
+		];
+		expect(bridgedPiTools(tools, ["powershell"], "all", new Set(), "stream-json")).toEqual([]);
+		expect(bridgedPiTools(tools, ["powershell"], "all", new Set(), "acp").map((t) => t.name)).toEqual(["powershell"]);
+	});
 });

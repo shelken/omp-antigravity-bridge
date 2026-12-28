@@ -59,7 +59,6 @@ import { SessionReplayImporter } from "../src/session-import.ts";
 import { answerElicitationForm, type ElicitationUi } from "../src/elicitation-ui.ts";
 import { handoffToast } from "../src/handoff-toast.ts";
 import { hasAntigravityAuthMetadata } from "../src/auth-state.ts";
-import { collectNativeFileOps } from "../src/native-fileops.ts";
 import {
 	FAIL_REASON_AGENT_END,
 	isRoutinePreemptError,
@@ -498,7 +497,14 @@ export default async function (pi: ExtensionAPI): Promise<void> {
 		// (esc and headless deny fail-closed) under the shared dialog lock.
 		// Under OMP, approvals.mode inherit follows OMP's approval settings:
 		// auto exactly when OMP would not gate (yolo, no restrictive policy).
-		permissionPolicy: () => acpPermissionPolicy(loadConfig().approvals.mode, () => readOmpApprovalSettings(pi)),
+		permissionPolicy: () => {
+			const approvals = loadConfig().approvals;
+			return acpPermissionPolicy(
+				approvals.mode,
+				() => readOmpApprovalSettings(pi),
+				gateActive ? realm.approvalGateTools() : approvals.gateTools,
+			);
+		},
 		gateActive: () => gateActive,
 		onPermissionRequest: async (req) => {
 			const ui = activeUi;
@@ -1457,11 +1463,12 @@ export default async function (pi: ExtensionAPI): Promise<void> {
 		// approval gate rides the same listener, so an active gate keeps it
 		// running even with bridgeTools "none" (no pi tools are listed):
 		// hiding pi tools from agy must never un-gate agy's native tools.
-		const bridgeMode: BridgeTools = loadConfig().bridgeTools;
+		const startCfg = loadConfig();
+		const bridgeMode: BridgeTools = startCfg.bridgeTools;
 		// One resolution per session_start: the staging block below must gate
 		// on the SAME verdict, or a mid-start flip leaves the gate unstaged
 		// while gateUnavailable says pending (every turn refused until restart).
-		const gateMode = effectiveGateMode(pi, loadConfig().approvals.gateMode);
+		const gateMode = effectiveGateMode(pi, startCfg.approvals.gateMode, startCfg.approvals.gateTools);
 		if (mcpHandle) return; // already running (reload re-fires session_start)
 		if (isOmpWorkerRealm()) return;
 		gateUnavailable = gateMode === "off" ? undefined : "approval gate not staged yet";
@@ -1673,10 +1680,13 @@ export default async function (pi: ExtensionAPI): Promise<void> {
 					// OMP (spec P8): the realm's hook script, staged once, and one
 					// approval tool instead of shadowed builtins (src/omp/approval-gate.ts).
 					const gateTools = cfg.approvals.gateTools;
-					realm.setApprovalGateTools(gateTools);
-					wireOmpApprovalGate(pi, { first: r.first, handle: r.handle, mode, gateTools, parkBudgetMs: APPROVAL_PARK_MS, log: fileLog.log.bind(fileLog) });
+					const staged = wireOmpApprovalGate(pi, { first: r.first, handle: r.handle, mode, gateTools, parkBudgetMs: APPROVAL_PARK_MS, log: fileLog.log.bind(fileLog) });
+					// Keep the realm and this session's roundTrips aligned with the
+					// matcher actually staged in hooks.json: a later in-process session
+					// that skipped re-staging must not flip gateTools underneath it.
+					if (staged) realm.setApprovalGateTools(gateTools);
+					roundTrips.approvalGateTools = realm.approvalGateTools();
 					// Wired only after the approval tool is registered, as below.
-					roundTrips.approvalGateTools = gateTools;
 					roundTrips.approvalPark = r.handle.approvals;
 					gateUnavailable = undefined;
 				} else {
@@ -1913,7 +1923,7 @@ interface PendingConfig {
 	digest?: boolean;
 	systemPrompt?: boolean;
 	acp?: Partial<AcpConfig>;
-	approvals?: GateConfig;
+	approvals?: Partial<GateConfig>;
 }
 
 /** OMP's /reload refreshes context but does not re-run extension factories. */
@@ -2298,7 +2308,7 @@ function registerAgyCommand(pi: ExtensionAPI, ctx: AgyCommandCtx): void {
 					for (const entry of snap.lifecycle.slice(-5)) lines.push(`    ${entry}`);
 				}
 				if (engine === "acp") lines.push("  acp transport: agy acp (shared CLI authentication, isolated MCP home)");
-			const resolvedGateMode = effectiveGateMode(pi, config.approvals.gateMode);
+			const resolvedGateMode = effectiveGateMode(pi, config.approvals.gateMode, config.approvals.gateTools);
 			const gateProblem = ctx.getGateUnavailable();
 			if (gateProblem) {
 				lines.push(`  approval gate: UNAVAILABLE (${gateProblem})`);
@@ -2806,8 +2816,9 @@ async function openAgyPicker(ui: ExtensionUIContext, ctx: AgyCommandCtx): Promis
 		{
 			id: "gate-tools",
 			label: "Approval gate covers",
-			description:
-				"Applies only when the approval gate is active (approvals.gateMode, see /agy doctor). changes (default): commands, file writes and edits need approval. all: every Antigravity native tool also needs it, such as file reads, web search and subagents. Turns are slower and use more tokens, approvals.mode ask shows a dialog for each call, and AskAntigravity is refused. Rules for the added tools must match agy_read and agy_tool. Takes effect on the next session start.",
+			description: isOmpHost()
+				? `Applies only when the approval gate is active (approvals.gateMode, see /agy doctor). changes (default): commands, file writes and edits need approval. all: every Antigravity native tool also needs it, such as file reads, web search and subagents. Turns are slower and use more tokens, approvals.mode ask shows a dialog for each call, and AskAntigravity is refused. Native reads mirror tools.approval.read (or set a policy on antigravity_native_approval). ${restartHint()}`
+				: "Applies only when the approval gate is active (approvals.gateMode, see /agy doctor). changes (default): commands, file writes and edits need approval. all: every Antigravity native tool also needs it, such as file reads, web search and subagents. Turns are slower and use more tokens, approvals.mode ask shows a dialog for each call, and AskAntigravity is refused. Rules for the added tools must match agy_read and agy_tool. Takes effect on the next session start.",
 			currentValue: config.approvals.gateTools,
 			values: ["changes", "all"],
 		},
@@ -2914,7 +2925,7 @@ async function openAgyPicker(ui: ExtensionUIContext, ctx: AgyCommandCtx): Promis
 	const dialogs = isOmpHost() ? undefined : await importLegacyDialogs();
 	const subtitle = `Config file: ${configPath()} — ${dialogs === undefined ? "closing asks before saving" : "changes save when the dialog closes"}`;
 	const resolved = dialogs === undefined
-		? await ompSettingsMenu(ui, { title: "Antigravity provider", subtitle, rows, onChange: (id, newValue) => applySettingsChange(pending, id, newValue, config.approvals) })
+		? await ompSettingsMenu(ui, { title: "Antigravity provider", subtitle, rows, onChange: (id, newValue) => applySettingsChange(pending, id, newValue) })
 		: await ui.custom<string | undefined>(
 			(host, theme, _kb, done) => {
 				const menu = new dialogs.DialogMenu(
@@ -2926,7 +2937,7 @@ async function openAgyPicker(ui: ExtensionUIContext, ctx: AgyCommandCtx): Promis
 						rows,
 						footer: "↑↓ navigate · Enter/Space cycle · Type to search · Esc close",
 						onChange: (id: string, newValue: string) => {
-							applySettingsChange(pending, id, newValue, config.approvals);
+							applySettingsChange(pending, id, newValue);
 						},
 					},
 					(rowId: string) => done(rowId),
@@ -2991,7 +3002,11 @@ async function openAgyPicker(ui: ExtensionUIContext, ctx: AgyCommandCtx): Promis
 		]
 			.filter(Boolean)
 			.join(", ");
-		const restart = isOmpHost() && (pending.askTool !== undefined || pending.webTools !== undefined);
+		const restart =
+			isOmpHost() &&
+			(pending.askTool !== undefined ||
+				pending.webTools !== undefined ||
+				pending.approvals?.gateTools !== undefined);
 		ui.notify(`Saved: ${changed}${restart ? `. ${restartHint()}` : ""}`, "info");
 	} catch (err) {
 		ui.notify(

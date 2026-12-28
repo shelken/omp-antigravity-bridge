@@ -348,11 +348,33 @@ describe("AskAntigravity renderResult on OMP tool cards", () => {
 });
 
 describe("applySettingsChange", () => {
-	it("records gate-tools and acp-elicitation toggles while preserving existing approvals fields", () => {
+	it("records partial gate-tools and acp-elicitation patches without copying env-merged approvals", () => {
 		const pending: PendingConfig = {};
-		applySettingsChange(pending, "gate-tools", "all", { gateMode: "shadow", mode: "inherit", gateTools: "changes" });
+		applySettingsChange(pending, "gate-tools", "all");
 		applySettingsChange(pending, "acp-elicitation", "on");
-		expect(pending.approvals).toEqual({ gateMode: "shadow", mode: "inherit", gateTools: "all" });
+		expect(pending.approvals).toEqual({ gateTools: "all" });
 		expect(pending.acp).toEqual({ elicitation: true });
+	});
+});
+
+describe("textRows background padding and narrow widths", () => {
+	it("pads background-shaded lines and padY borders to full width and clamps padX on narrow widths", () => {
+		const rows = textRows("hi\n\nbye", {
+			padX: 1,
+			padY: 1,
+			bg: (line) => `[${line}]`,
+		});
+		const rendered = rows.render(10);
+		expect(rendered).toEqual([
+			"[          ]",
+			"[ hi       ]",
+			"[          ]",
+			"[ bye      ]",
+			"[          ]",
+		]);
+		for (const width of [1, 2]) {
+			const narrow = textRows("a", { padX: 1, padY: 1, bg: (line) => line }).render(width);
+			expect(narrow.every((line) => line.length <= width)).toBe(true);
+		}
 	});
 });

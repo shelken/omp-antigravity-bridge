@@ -15,7 +15,7 @@ import { bridgeMcpConfigDir } from "../../src/mcp-server.ts";
 import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.ts";
 import { __setHostForTests } from "../../src/omp/host.ts";
 import { createOneshotProvider } from "../../src/omp/oneshot-driver.ts";
-import { __resetRealmForTests, approvalHookScriptPath } from "../../src/runtime.ts";
+import { __resetRealmForTests, approvalHookScriptPath, bridgeRealm } from "../../src/runtime.ts";
 import { SessionStore } from "../../src/sessions.ts";
 import { model, ompContext, ompUser } from "./fixtures/omp-context.ts";
 
@@ -169,6 +169,18 @@ describe("approval-gate wiring", () => {
 			>;
 			const matchers = Object.values(hooks).flatMap((group) => (group.PreToolUse ?? []).map((entry) => entry.matcher));
 			expect(matchers).toContain(".*");
+			expect(bridgeRealm().approvalGateTools()).toBe("all");
+
+			// A later in-process session seeing a mid-session config flip must not
+			// overwrite the realm's latched gateTools while hooks.json stays staged.
+			process.env.AGY_APPROVALS_GATE_TOOLS = "changes";
+			const child = session("sub");
+			await child.start();
+			try {
+				expect(bridgeRealm().approvalGateTools()).toBe("all");
+			} finally {
+				await child.shutdown();
+			}
 		} finally {
 			await main.shutdown();
 		}

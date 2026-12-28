@@ -828,7 +828,10 @@ function narrowEngine(raw: string): Engine {
  *  disk on any unrelated save, outliving the env var). Nested objects are
  *  re-normalized to their known keys: a raw passthrough would resurrect
  *  legacy keys (acp.permissions) that loadConfig normalization drops. */
-export type ConfigPatch = Partial<Omit<AgyConfig, "acp" | "parseWarnings">> & { acp?: Partial<AcpConfig> };
+export type ConfigPatch = Partial<Omit<AgyConfig, "acp" | "approvals" | "parseWarnings">> & {
+	acp?: Partial<AcpConfig>;
+	approvals?: Partial<GateConfig>;
+};
 
 export function saveConfig(patch: ConfigPatch, configFile: string = configPath()): AgyConfig {
 	const file = readConfigFile(configFile);
@@ -844,7 +847,7 @@ export function saveConfig(patch: ConfigPatch, configFile: string = configPath()
 	// save, switching an existing install to ACP on the next start.
 	const persistedEngine = patch.engine ?? file.engine
 		?? (fs.existsSync(configFile) ? "stream-json" : DEFAULT_ENGINE);
-	const { acp: patchAcp, ...restPatch } = patch;
+	const { acp: patchAcp, approvals: patchApprovals, ...restPatch } = patch;
 	const mergedAcp: AcpConfig = {
 		usageEstimate: patchAcp?.usageEstimate ?? fileAcp.usageEstimate ?? DEFAULTS.acp.usageEstimate,
 		sessionTimeoutMs: parseSessionTimeoutMs(
@@ -881,15 +884,15 @@ export function saveConfig(patch: ConfigPatch, configFile: string = configPath()
 	const next: Omit<AgyConfig, "turnTimeoutMin"> & Partial<Pick<AgyConfig, "turnTimeoutMin">> = {
 		...defaultsOnDisk,
 		...file,
-		// Always normalized: the bare DEFAULTS spread would otherwise persist
-		// mode "ask" under OMP on any unrelated save, overriding inherit.
-		// Under pi this writes exactly what the DEFAULTS spread wrote.
-		approvals: {
-			gateMode: fileApprovals.gateMode ?? DEFAULTS.approvals.gateMode,
-			mode: fileApprovals.mode ?? defaultGateAskMode(),
-			gateTools: fileApprovals.gateTools ?? DEFAULTS.approvals.gateTools,
-		},
 		...restPatch,
+		// Always normalized from raw file + partial patch so env overrides
+		// (AGY_APPROVALS / AGY_APPROVALS_MODE) are never baked into config.json
+		// and unrelated saves under OMP never overwrite the inherit default.
+		approvals: {
+			gateMode: patchApprovals?.gateMode ?? fileApprovals.gateMode ?? DEFAULTS.approvals.gateMode,
+			mode: patchApprovals?.mode ?? fileApprovals.mode ?? defaultGateAskMode(),
+			gateTools: patchApprovals?.gateTools ?? fileApprovals.gateTools ?? DEFAULTS.approvals.gateTools,
+		},
 		acp: mergedAcp,
 		engine: narrowEngine(String(persistedEngine).toLowerCase()),
 		// Computed per load; a raw file spread must never persist it.
