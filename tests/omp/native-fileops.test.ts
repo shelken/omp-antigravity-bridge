@@ -244,7 +244,7 @@ describe("factory session_before_compact wiring on OMP", () => {
 
 		for (const nativeSteps of ["inline", "cards"] as const) {
 			await __resetRealmForTests();
-			saveConfig({ engine: "acp", bridgeTools: "none", approvals: { gateMode: "off", mode: "ask" }, acp: { nativeSteps } });
+			saveConfig({ engine: "acp", bridgeTools: "none", approvals: { gateMode: "off", mode: "ask", gateTools: "changes" }, acp: { nativeSteps } });
 			const handlers = new Map<string, Array<(event: unknown, ctx: unknown) => unknown>>();
 			const branchEntries: SessionEntry[] = [];
 			const sentMessages: unknown[] = [];

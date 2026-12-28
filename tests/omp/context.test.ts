@@ -4,14 +4,15 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { SimpleStreamOptions } from "@earendil-works/pi-ai";
 import {
-	ACP_TOOL_NOTE,
 	SYSTEM_PROMPT_END,
 	SYSTEM_PROMPT_PREAMBLE,
 	TOOL_PRIORITY_NOTE,
 	ToolRoundTrips,
+	acpToolNote,
 	buildContextDigest,
 	createStreamSimple,
-} from "../../src/provider.js";
+} from "../../src/provider.ts";
+import { PI_DEFAULT_TOOL_NAMES } from "../../src/builtin-tools.ts";
 import { projectHistory, serializeHistory } from "../../src/history-projection.js";
 import { SessionStore } from "../../src/sessions.js";
 import { __setHostForTests } from "../../src/omp/host.js";
@@ -196,13 +197,17 @@ describe("OMP context in a provider turn", () => {
 		fs.rmSync(agentTmp, { recursive: true, force: true });
 	});
 
+	const EXPECTED_ACP_NOTE = acpToolNote(
+		PI_DEFAULT_TOOL_NAMES.filter((name) => name !== "powershell" || process.platform === "win32"),
+	);
+
 	it("delivers the reduced system prompt on a fresh conversation", async () => {
 		const { request } = await runAcpTurn(
 			ompContext({ systemPrompt: OMP_SYSTEM_PROMPT, tools: OMP_TOOLS, messages: [ompUser("Reply with exactly: PONG")] }),
 			() => true,
 		);
 		expect(request?.prompt).toBe(
-			`${SYSTEM_PROMPT_PREAMBLE}\n\n${REDUCED}\n\n${TOOL_PRIORITY_NOTE}\n\n${ACP_TOOL_NOTE}\n\n${SYSTEM_PROMPT_END}\n\n---\n\nReply with exactly: PONG`,
+			`${SYSTEM_PROMPT_PREAMBLE}\n\n${REDUCED}\n\n${TOOL_PRIORITY_NOTE}\n\n${EXPECTED_ACP_NOTE}\n\n${SYSTEM_PROMPT_END}\n\n---\n\nReply with exactly: PONG`,
 		);
 		expect(request?.prompt).not.toContain("skill://");
 	});
@@ -213,7 +218,7 @@ describe("OMP context in a provider turn", () => {
 			() => false,
 		);
 		expect(request?.prompt).toBe(
-			`${SYSTEM_PROMPT_PREAMBLE}\n\n${REPO_RULES}\n\n${DIR_CONTEXT}\n\n${TOOL_PRIORITY_NOTE}\n\n${ACP_TOOL_NOTE}\n\n${SYSTEM_PROMPT_END}\n\n---\n\nReply with exactly: PONG`,
+			`${SYSTEM_PROMPT_PREAMBLE}\n\n${REPO_RULES}\n\n${DIR_CONTEXT}\n\n${TOOL_PRIORITY_NOTE}\n\n${EXPECTED_ACP_NOTE}\n\n${SYSTEM_PROMPT_END}\n\n---\n\nReply with exactly: PONG`,
 		);
 	});
 
@@ -238,7 +243,7 @@ describe("OMP context in a provider turn", () => {
 		it("still sends the tool-priority note inline on ACP", async () => {
 			const { request } = await runAcpTurn(bare, () => false);
 			expect(request?.prompt).toBe(
-				`${SYSTEM_PROMPT_PREAMBLE}\n\n${TOOL_PRIORITY_NOTE}\n\n${ACP_TOOL_NOTE}\n\n${SYSTEM_PROMPT_END}\n\n---\n\nReply with exactly: PONG`,
+				`${SYSTEM_PROMPT_PREAMBLE}\n\n${TOOL_PRIORITY_NOTE}\n\n${EXPECTED_ACP_NOTE}\n\n${SYSTEM_PROMPT_END}\n\n---\n\nReply with exactly: PONG`,
 			);
 		});
 

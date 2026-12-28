@@ -1,9 +1,16 @@
-import type { BridgeTools, Engine } from "./config.js";
-import { POLL_TOOL_NAME } from "./provider.js";
-import { ACTIVATE_SKILL_TOOL_NAME } from "./skills.js";
-import { OMP_APPROVAL_TOOL_NAME } from "./omp/approval-tool.js";
-import { isOmpDefaultBuiltin, isOmpHarnessTool, isOmpMcpTool, isOmpPiSideBuiltin, isOmpReadOnlyBuiltin } from "./omp/tool-catalog.js";
-import { toPlainJsonSchema } from "./omp/tool-schema.js";
+import { DEDICATED_GATE_TOOL_NAMES } from "./approval-gate.ts";
+import { PI_DEFAULT_TOOL_NAMES } from "./builtin-tools.ts";
+import type { BridgeTools, Engine } from "./config.ts";
+import { POLL_TOOL_NAME } from "./provider.ts";
+import { ACTIVATE_SKILL_TOOL_NAME } from "./skills.ts";
+import {
+	inspectToolArguments,
+	missingArgumentsError,
+	normalizeToolArguments,
+} from "./tool-args.ts";
+import { OMP_APPROVAL_TOOL_NAME } from "./omp/approval-tool.ts";
+import { isOmpDefaultBuiltin, isOmpHarnessTool, isOmpMcpTool, isOmpPiSideBuiltin, isOmpReadOnlyBuiltin } from "./omp/tool-catalog.ts";
+import { toPlainJsonSchema } from "./omp/tool-schema.ts";
 
 export interface BridgeToolInfo {
 	name: string;
@@ -22,8 +29,9 @@ export const CALL_TOOL_NAME = "bridge_call_tool";
 const MAX_DESC_NAMES_CHARS = 4000;
 const MAX_INFO_TOOLS_PER_CALL = 20;
 
-/** Pi's seven built-in default tools; only these stay always-loaded when active. */
-const PI_DEFAULT_TOOLS = new Set(["read", "bash", "edit", "write", "grep", "find", "ls"]);
+/** Pi's core file and shell builtins; only these stay always-loaded when
+ *  active. */
+const PI_DEFAULT_TOOLS = new Set<string>(PI_DEFAULT_TOOL_NAMES);
 /** Strictly read-only core builtins eligible for MCP readOnlyHint. */
 const PI_READ_ONLY_BUILTINS = new Set(["read", "grep", "find", "ls"]);
 /** MCP tool annotations for provably read-only tools; probe-verified 2026-12-20
@@ -70,6 +78,7 @@ const BRIDGE_INTERNAL_TOOLS = new Set([
 	"antigravity",
 	"agy_web_search",
 	"agy_read_url",
+	...DEDICATED_GATE_TOOL_NAMES,
 	POLL_TOOL_NAME,
 	ACTIVATE_SKILL_TOOL_NAME,
 	TOOL_INFO_TOOL_NAME,
@@ -119,7 +128,7 @@ export function bridgedPiTools(
 				// ACP must declare pi's default builtins directly: undeclared tools
 				// fall through to agy's native twins (run_command, view_file),
 				// unreachable pi-side and past the poll machinery. Limited to the
-				// seven defaults. codemode is the one core builtin that also
+				// core file and shell builtins (powershell included, issue #83). codemode is the one core builtin that also
 				// bridges in `all` (issue #55): pi's own default coexistence
 				// surface, proxied by partitionBridgeTools on both engines so the
 				// script source stays one bridge_call_tool argument. stream-json
@@ -315,15 +324,24 @@ export function parseBridgeCallRequest(
 ): { ok: true; name: string; args: Record<string, unknown> } | { ok: false; error: string } {
 	const name = typeof raw.name === "string" ? raw.name.trim() : "";
 	if (!name) return { ok: false, error: "Error: name must be a non-empty string" };
-	if (BRIDGE_INTERNAL_TOOLS.has(name) || !authorized.some((t) => t.name === name)) {
+	const target = authorized.find((t) => t.name === name);
+	if (BRIDGE_INTERNAL_TOOLS.has(name) || !target) {
 		return { ok: false, error: `Pi tool ${name} is not active or not exposed to Antigravity` };
 	}
+	const finish = (args: Record<string, unknown>): { ok: true; name: string; args: Record<string, unknown> } | { ok: false; error: string } => {
+		const normalized = normalizeToolArguments(target.parameters, args);
+		const { missing } = inspectToolArguments(target.parameters, normalized.arguments);
+		if (missing.length > 0) {
+			return { ok: false, error: `Error: ${missingArgumentsError(name, target.parameters, missing)}` };
+		}
+		return { ok: true, name, args: normalized.arguments };
+	};
 	const rawJson = raw.arguments_json;
 	if (rawJson === undefined || rawJson === null || rawJson === "") {
-		return { ok: true, name, args: {} };
+		return finish({});
 	}
 	if (typeof rawJson === "object" && !Array.isArray(rawJson)) {
-		return { ok: true, name, args: rawJson as Record<string, unknown> };
+		return finish(rawJson as Record<string, unknown>);
 	}
 	if (typeof rawJson !== "string") {
 		return { ok: false, error: "Error: arguments_json must be a stringified JSON object" };
@@ -333,7 +351,7 @@ export function parseBridgeCallRequest(
 		if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
 			return { ok: false, error: "Error: arguments_json must decode to a JSON object" };
 		}
-		return { ok: true, name, args: parsed as Record<string, unknown> };
+		return finish(parsed as Record<string, unknown>);
 	} catch (err) {
 		return { ok: false, error: `Error: invalid arguments_json (${err instanceof Error ? err.message : String(err)})` };
 	}

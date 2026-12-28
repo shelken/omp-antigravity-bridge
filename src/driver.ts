@@ -16,15 +16,16 @@
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { parseAgyLine, subagentStepArgs } from "./stream-events.js";
-import { isKnownNoiseLine, MAX_FRAME_BYTES, stripGluedNoise } from "./frame-guard.js";
-import { bridgeMcpConfigDir, bridgeMcpConfigExists } from "./mcp-server.js";
-import { gateHooksStaged } from "./approval-hook.js";
-import { parkedTurnAnswer } from "./parked-turn.js";
-import { defaultCliSettingsPath, ensureQueuedMessagesInFile } from "./queued-messages.js";
-import { redactText } from "./redact.js";
-import { raceQueuedRun } from "./turn-queue.js";
-import { StreamSanitizer, sanitizeSystemMessage } from "./stream-sanitizer.js";
+import { parseAgyLine, subagentStepArgs } from "./stream-events.ts";
+import { isKnownNoiseLine, MAX_FRAME_BYTES, stripGluedNoise } from "./frame-guard.ts";
+import { bridgeMcpConfigDir, bridgeMcpConfigExists } from "./mcp-server.ts";
+import { gateHooksStaged } from "./approval-hook.ts";
+import { parkedTurnAnswer } from "./parked-turn.ts";
+import { defaultCliSettingsPath, ensureQueuedMessagesInFile } from "./queued-messages.ts";
+import { redactText } from "./redact.ts";
+import { raceQueuedRun } from "./turn-queue.ts";
+import { withLoopbackNoProxy } from "./proxy-env.ts";
+import { StreamSanitizer, sanitizeSystemMessage } from "./stream-sanitizer.ts";
 import {
 	effectiveIdleTimeoutMs,
 	notificationStretchUntilMs,
@@ -37,7 +38,7 @@ import {
 	type TurnDriver,
 	type TurnHandle,
 	type TurnOutcome,
-} from "./driver-types.js";
+} from "./driver-types.ts";
 
 export type {
 	DriverActivity,
@@ -47,7 +48,7 @@ export type {
 	DriverTurnRequest,
 	TurnHandle,
 	TurnOutcome,
-} from "./driver-types.js";
+} from "./driver-types.ts";
 
 export { StreamSanitizer, sanitizeSystemMessage };
 
@@ -496,6 +497,7 @@ export class StreamDriver implements TurnDriver {
 			stdio: ["pipe", "pipe", "pipe"],
 			detached: process.platform !== "win32",
 			windowsHide: true,
+			env: withLoopbackNoProxy(process.env),
 		});
 		this.#child = child;
 		// Kept past #killChild: close() must wait on THIS pid even after the

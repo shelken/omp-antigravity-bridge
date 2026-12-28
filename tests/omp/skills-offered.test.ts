@@ -161,7 +161,7 @@ describe("activate_skill in the reduced system prompt (OMP)", () => {
 	it("leaves activate_skill out when the bridge failed to start", async () => {
 		// With the approval gate enabled (OMP auto fails closed without a
 		// readable settings registry), a failed listener refuses turns up front.
-		saveConfig({ approvals: { gateMode: "off", mode: "ask" } });
+		saveConfig({ approvals: { gateMode: "off", mode: "ask", gateTools: "changes" } });
 		listener.fails = true;
 		const session = await startSession();
 		try {

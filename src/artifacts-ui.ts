@@ -7,10 +7,10 @@
 // agy's to manage.
 
 import type { ExtensionUIContext } from "@earendil-works/pi-coding-agent";
-import type { SelectItem } from "./omp/dialog-types.js";
-import { importLegacyBrowserKit } from "./omp/legacy-ui.js";
-import { ompArtifactsBrowser } from "./omp/pickers.js";
-import type { AgyArtifact } from "./artifacts.js";
+import type { SelectItem } from "./omp/dialog-types.ts";
+import { importLegacyBrowserKit } from "./omp/legacy-ui.ts";
+import { ompArtifactsBrowser } from "./omp/pickers.ts";
+import type { AgyArtifact } from "./artifacts.ts";
 
 export type ArtifactsBrowserAction =
 	| { type: "open"; artifact: AgyArtifact }

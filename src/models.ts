@@ -23,8 +23,9 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Api, Model, ThinkingLevel, ThinkingLevelMap } from "@earendil-works/pi-ai";
 
-import { bridgeDir } from "./config.js";
-import { agySpawnDetached, killAgyTree } from "./agy-spawn.js";
+import { bridgeDir } from "./config.ts";
+import { agySpawnDetached, killAgyTree } from "./agy-spawn.ts";
+import { withLoopbackNoProxy } from "./proxy-env.ts";
 
 const DISCOVERY_TIMEOUT_MS = 8_000;
 
@@ -148,6 +149,7 @@ export async function spawnAgyRaw(
 				detached: agySpawnDetached,
 				// win32: prevent conhost flash in console-less hosts (issue #42, @JsonSong89).
 				windowsHide: true,
+				env: withLoopbackNoProxy(process.env),
 			});
 			proc.stdout?.setEncoding("utf8");
 			let out = "";

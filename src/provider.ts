@@ -33,33 +33,34 @@ import {
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import type { Api } from "@earendil-works/pi-ai";
-import type { DriverActivity, TurnDriver, TurnHandle } from "./driver-types.js";
-import { looksBackgroundNativeCall } from "./background-watch.js";
-import { SubagentRoster } from "./subagent-roster.js";
-import { clampOverflowUsage, toPiUsage } from "./stream-events.js";
-import { mapAgyToolToNative } from "./native-tools.js";
-import { ACP_MUTATING_TOOLS } from "./native-fileops.js";
-import { COMPACT_RETURN_SENTENCE } from "./lean-agent.js";
-import { PROMPT_APPEND_CAP, readPromptAppendix } from "./prompt-append.js";
-import { toAgyEffort, type AgyModelEntry } from "./models.js";
-import { AcpHistorySync, type SyncInput } from "./acp/history-sync.js";
-import { ACP_DIGEST_UNCAPPED, ACP_MESSAGE_BUDGET_BYTES, acpDigestFit } from "./acp/message-budget.js";
-import type { SessionSyncState } from "./history-sync.js";
-import { OutboundFrameBudgetError, packPromptFrame, toFrameImages } from "./acp/frame-pack.js";
-import { SessionStore, type AgySession } from "./sessions.js";
-import { detectQuotaNotice, detectStrictQuotaNotice, quotaErrorMessage, STRICT_SIGNATURE } from "./quota-notice.js";
-import { quotaMemoArm, quotaMemoRemaining } from "./quota-memo.js";
-import { authErrorMessage, detectAuthNotice, detectStrictAuthNotice, isAuthErrorMessage } from "./auth-state.js";
-import { detectExecutorNotice, executorErrorMessage } from "./executor-notice.js";
-import { redactText } from "./redact.js";
-import { DEFAULT_ACP_DIGEST_MAX_CHARS, loadConfig } from "./config.js";
-import { GATE_MARKER, mapNativeToShadow, stripMarkerFields } from "./approval-gate.js";
-import type { ApprovalDecision, ApprovalPayload, ApprovalParkApi } from "./mcp-server.js";
+import type { DriverActivity, TurnDriver, TurnHandle } from "./driver-types.ts";
+import { looksBackgroundNativeCall } from "./background-watch.ts";
+import { SubagentRoster } from "./subagent-roster.ts";
+import { clampOverflowUsage, toPiUsage } from "./stream-events.ts";
+import { mapAgyToolToNative } from "./native-tools.ts";
+import { ACP_MUTATING_TOOLS } from "./native-fileops.ts";
+import { COMPACT_RETURN_SENTENCE } from "./lean-agent.ts";
+import { PI_DEFAULT_TOOL_NAMES } from "./builtin-tools.ts";
+import { PROMPT_APPEND_CAP, readPromptAppendix } from "./prompt-append.ts";
+import { toAgyEffort, type AgyModelEntry } from "./models.ts";
+import { AcpHistorySync, type SyncInput } from "./acp/history-sync.ts";
+import { ACP_DIGEST_UNCAPPED, ACP_MESSAGE_BUDGET_BYTES, acpDigestFit } from "./acp/message-budget.ts";
+import type { SessionSyncState } from "./history-sync.ts";
+import { OutboundFrameBudgetError, packPromptFrame, toFrameImages } from "./acp/frame-pack.ts";
+import { SessionStore, type AgySession } from "./sessions.ts";
+import { detectQuotaNotice, detectStrictQuotaNotice, quotaErrorMessage, STRICT_SIGNATURE } from "./quota-notice.ts";
+import { quotaMemoArm, quotaMemoRemaining } from "./quota-memo.ts";
+import { authErrorMessage, detectAuthNotice, detectStrictAuthNotice, isAuthErrorMessage } from "./auth-state.ts";
+import { detectExecutorNotice, executorErrorMessage } from "./executor-notice.ts";
+import { redactText } from "./redact.ts";
+import { DEFAULT_ACP_DIGEST_MAX_CHARS, loadConfig } from "./config.ts";
+import { GATE_MARKER, gateToolName, mapNativeToGate, stripMarkerFields } from "./approval-gate.ts";
+import type { ApprovalDecision, ApprovalPayload, ApprovalParkApi } from "./mcp-server.ts";
 import path from "node:path";
-import { TurnDiffContext, createExecGitOps, formatInlineDiff, parseEditToolInput } from "./diff-render.js";
-import { carrierScrubInfo, stageSyspromptAgent } from "./sysprompt-agent.js";
-import { buildImageNote, stagePromptImages } from "./prompt-images.js";
-import { FAIL_REASON_AGENT_END, preemptParkedTurnForEphemeral } from "./compaction-preempt.js";
+import { TurnDiffContext, createExecGitOps, formatInlineDiff, parseEditToolInput } from "./diff-render.ts";
+import { carrierScrubInfo, stageSyspromptAgent } from "./sysprompt-agent.ts";
+import { buildImageNote, stagePromptImages } from "./prompt-images.ts";
+import { FAIL_REASON_AGENT_END, preemptParkedTurnForEphemeral } from "./compaction-preempt.ts";
 import {
 	compactOmpUserMessageText,
 	contextSystemPrompt,
@@ -69,9 +70,9 @@ import {
 	isOmpSummaryText,
 	isUserLikeRole,
 	stripOmpSystemReminders,
-} from "./omp/context.js";
-import { ompApprovalToolCall } from "./omp/approval-tool.js";
-import { isOmpHost } from "./omp/host.js";
+} from "./omp/context.ts";
+import { ompApprovalToolCall } from "./omp/approval-tool.ts";
+import { isOmpHost } from "./omp/host.ts";
 import {
 	createCompactionDeliveryTracker,
 	ompCanReadStagedFiles,
@@ -80,19 +81,19 @@ import {
 	ompSameSummary,
 	ompSummaryIdentityContent,
 	ompStagedImageNote,
-} from "./omp/compaction-delivery.js";
+} from "./omp/compaction-delivery.ts";
 import {
 	createAcpFallbackVariant,
 	packFreshDigest,
 	shipDigestTurn,
 	type FreshDigestContext,
 	type TurnShipment,
-} from "./omp/digest-shipment.js";
-import { isEphemeralCall, isSideTurnSession, ompHandoffBody, ompHandoffDigestCap, withOneshotSystemPrompt } from "./omp/oneshot.js";
-import { ompSteerCarryText } from "./omp/peer-messages.js";
-import { isOmpDelegationTool } from "./omp/tool-catalog.js";
-import { ompReexecArgs } from "./omp/native-reexec.js";
-import { stampContextTokens } from "./omp/usage.js";
+} from "./omp/digest-shipment.ts";
+import { isEphemeralCall, isSideTurnSession, ompHandoffBody, ompHandoffDigestCap, withOneshotSystemPrompt } from "./omp/oneshot.ts";
+import { ompSteerCarryText } from "./omp/peer-messages.ts";
+import { isOmpDelegationTool } from "./omp/tool-catalog.ts";
+import { ompReexecArgs } from "./omp/native-reexec.ts";
+import { stampContextTokens } from "./omp/usage.ts";
 
 const DEFAULT_TIMEOUT_MIN = 10;
 
@@ -376,7 +377,10 @@ export const SYSTEM_PROMPT_END = "[END SYSTEM PROMPT]";
  *  ask_user_question and the question never displayed. Rides the systemPrompt
  *  gate: the note ships only when the system prompt ships. */
 export const TOOL_PRIORITY_NOTE =
-	"[Tool priority: this conversation runs inside pi, not as a standalone agy session; the user only sees what surfaces in pi. Native interactive tools, for example ask_question, never reach the user. When a Pi Bridge tool covers the same purpose, always use the Pi Bridge tool; for user questions use ask_user_question. Image files are visible to you: the Pi Bridge read tool returns image files as visible images (png, jpg, webp, gif, bmp), so never claim you cannot view images. Extension Pi tools not declared directly are listed in bridge_tool_info; call bridge_tool_info to inspect their description and schema, then call bridge_call_tool to run them. When a bridge call answers STILL RUNNING, poll bridge_poll_result before doing other work: until you poll, the result (including any image) stays undelivered to you. If a poll answer tells you to stop polling and end your turn, obey it: the result is delivered as your next message. Delegate subagent work the same way: when pi's tool list includes a delegation tool (for example subagent, Agent, agent_spawn, agent_wait, or subagent_run), always delegate through it and never through the native invoke_subagent, run_subagent, or manage_subagents; use native ones only if no pi delegation tool is listed, because native subagents run inside agy and are invisible to pi and anything watching it. Long-running bridge calls do not fail: after ~20 seconds the bridge answers STILL RUNNING with a callId; fetch the result with bridge_poll_result and poll until it lands. Your turn ends when your reply ends, and pi never waits for agy's own wake-ups: never let a native run_command go to the background (keep WaitMsBeforeAsync at 0 for foreground runs and native commands under two minutes, since longer foreground waits hit pi's idle cap and kill the turn; wrap long commands in timeout and run anything longer through the Pi Bridge bash tool, which keeps it inside your turn, and poll bridge_poll_result if it answers STILL RUNNING) and never use the native schedule tool or timers. A task left running when you reply outlives your turn: its wake-up cannot call Pi Bridge tools, and a delegated subagent session is already gone when it fires.]";
+	"[Tool priority: this conversation runs inside pi, not as a standalone agy session; the user only sees what surfaces in pi. Native interactive tools, for example ask_question, never reach the user unless ACP elicitation is enabled. When a Pi Bridge tool covers the same purpose, always use the Pi Bridge tool; for user questions use ask_user_question. Image files are visible to you: the Pi Bridge read tool returns image files as visible images (png, jpg, webp, gif, bmp), so never claim you cannot view images. Extension Pi tools not declared directly are listed in bridge_tool_info; call bridge_tool_info to inspect their description and schema, then call bridge_call_tool to run them. When a bridge call answers STILL RUNNING, poll bridge_poll_result before doing other work: until you poll, the result (including any image) stays undelivered to you. If a poll answer tells you to stop polling and end your turn, obey it: the result is delivered as your next message. Delegate subagent work the same way: when pi's tool list includes a delegation tool (for example subagent, Agent, agent_spawn, agent_wait, or subagent_run), always delegate through it and never through the native invoke_subagent, run_subagent, or manage_subagents; use native ones only if no pi delegation tool is listed, because native subagents run inside agy and are invisible to pi and anything watching it. Long-running bridge calls do not fail: after ~20 seconds the bridge answers STILL RUNNING with a callId; fetch the result with bridge_poll_result and poll until it lands. Your turn ends when your reply ends, and pi never waits for agy's own wake-ups: never let a native run_command go to the background (keep WaitMsBeforeAsync at 0 for foreground runs and native commands under two minutes, since longer foreground waits hit pi's idle cap and kill the turn; wrap long commands in timeout and run anything longer through the Pi Bridge shell tool, which keeps it inside your turn, and poll bridge_poll_result if it answers STILL RUNNING) and never use the native schedule tool or timers. A task left running when you reply outlives your turn: its wake-up cannot call Pi Bridge tools, and a delegated subagent session is already gone when it fires.]";
+
+export const ELICITATION_NOTE =
+	"[ACP elicitation is enabled: native ask_question reaches the user through a structured dialog. Use it for structured questions when Pi Bridge ask_user_question is not the better fit.]";
 
 /** Appended after the tool-priority note when the bridge runs in codemode
  *  configuration: the engine's catalog has no direct file tools, so the
@@ -384,30 +388,40 @@ export const TOOL_PRIORITY_NOTE =
  *  scripts. Names no concrete tools (issue #48 follow-up): pi's active set
  *  varies per session and ALL_TOOLS only lists the live one, so any
  *  enumerated callable list invents tools.<name>() calls that cannot
- *  resolve. States codemode's own argument shape and the return-size hint
- *  (issue #52): agy lists pi-bridge tools lazily, so without the shape here
- *  fresh sessions burn a native read_file on codemode.json to learn it, and
- *  large returns spill to output.txt the model then reads natively. */
+ *  resolve. pi's codemode description says the input is "not JSON", so the
+ *  MCP argument shape is stated here (the manifest warning covers lazy
+ *  loading, issue #52), and large returns spill to output.txt the model then
+ *  reads natively. Discovery wording follows pi's api() lookup (issue #84). */
 export const CODEMODE_NOTE =
-	`This conversation runs in codemode configuration: pi tools other than codemode and any directly declared tools are not in your tool list; call pi tools from inside codemode scripts as tools.<name>(args). Scripts run pi-side as the body of an async function: top-level await and return work. ALL_TOOLS lists the tools your scripts can actually call, searchTools("<query>") ranks them, and describeTool("<name>") shows a call shape before you use one. codemode itself takes one argument, your script source: {"code": "<JavaScript>"}; its schema is stated here, so never read a codemode.json manifest to check it. Long or multi-step work belongs in one script, not many tool calls. ${COMPACT_RETURN_SENTENCE} Keep each script's return compact, roughly under 8 KB: larger returns can spill to a .system_generated/steps/<n>/output.txt file; if one appears anyway, read it with a codemode script, not a native read.`;
+	`This conversation runs in codemode configuration: pi tools other than codemode and any directly declared tools are not in your tool list; call pi tools from inside codemode scripts as tools.<name>(args). Scripts run pi-side as the body of an async function: top-level await and return work. Before first use of a tool, return await api("<tool or namespace>") to see how to call it (a large namespace may list only its tool names), or return await api({ query: "<what you want to do>" }) to search; ALL_TOOLS lists the tools your scripts can actually call. Pass the script to codemode as {"code": "<JavaScript>"}; its schema is stated here, so never read a codemode.json manifest to check it. Long or multi-step work belongs in one script, not many tool calls. ${COMPACT_RETURN_SENTENCE} Keep each script's return compact, roughly under 8 KB: larger returns can spill to a .system_generated/steps/<n>/output.txt file; if one appears anyway, read it with a codemode script, not a native read.`;
 
 /** Issue #55: shipped in bridgeTools "all" when the bridged catalog actually
  *  has codemode. CODEMODE_NOTE cannot ride there: its premise ("direct tools
  *  are not in your tool list") is false in a mixed catalog and it would
- *  contradict ACP_TOOL_NOTE. The mixed variant stays engine-neutral ("call
+ *  contradict acpToolNote(). The mixed variant stays engine-neutral ("call
  *  tools directly", whichever surface the engine has) and states codemode's
- *  pair-call shape (#52: no manifest read) plus the compact-return hint. */
+ *  pair-call shape and the api() lookup (a proxied codemode shows the model
+ *  no description) plus the compact-return hint (issue #84). */
 export const CODEMODE_MIXED_NOTE =
-	`codemode is also available for batched or multi-step work: call bridge_call_tool with name "codemode" and arguments_json {"code": "<JavaScript source>"}; its schema is stated here, so never read a codemode.json manifest to check it. Call tools directly for single operations; a script earns its keep when several steps or tools compose into one answer. Scripts run pi-side as the body of an async function: top-level await and return work, and they call pi tools as tools.<name>(args); ALL_TOOLS lists the tools your scripts can actually call, searchTools("<query>") ranks them, and describeTool("<name>") shows a call shape before you use one. ${COMPACT_RETURN_SENTENCE} Keep each script's return compact, roughly under 8 KB: larger returns can spill to a .system_generated/steps/<n>/output.txt file; read it with a codemode script.`;
+	`codemode is also available for batched or multi-step work: call bridge_call_tool with name "codemode" and arguments_json {"code": "<JavaScript source>"}. Call tools directly for single operations; a script earns its keep when several steps or tools compose into one answer. Scripts run pi-side as the body of an async function: top-level await and return work, and they call pi tools as tools.<name>(args). Before first use of a tool in a script, return await api("<tool or namespace>") to see how to call it (a large namespace may list only its tool names), or return await api({ query: "<what you want to do>" }) to search; ALL_TOOLS lists the tools your scripts can actually call. ${COMPACT_RETURN_SENTENCE} Keep each script's return compact, roughly under 8 KB: larger returns can spill to a .system_generated/steps/<n>/output.txt file; read it with a codemode script.`;
 
 /** Appended after the tool-priority note when the engine's catalog actually
- *  declares pi's builtins directly (bridgeTools "all" on ACP). On ACP the
- *  native tools run agy-side: view_file rejects real filesystem paths
- *  (artifact sandbox), and a silent native command past the bridge's
- *  5-minute stall guard is killed, so the note steers file paths onto
- *  the bridge file tools and long commands onto bridge bash. */
-export const ACP_TOOL_NOTE =
-	"[ACP note: the Pi Bridge tools (read, ls, grep, find, edit, write, bash) are in your tool list; call them directly. Your native file tools such as view_file only read brain artifacts and reject real filesystem paths; for any path on the user's machine use the Pi Bridge file tools. For anything that may run longer than a minute use the Pi Bridge bash tool, never native run_command or execute: a silent native command running longer than five minutes is killed and its result is lost. Bridge bash calls are safe over long waits: the bridge answers STILL RUNNING with a callId and polling delivers the result even after many minutes. Keep native commands for short tasks only.]";
+ *  declares pi's builtins directly (bridgeTools "all" on ACP). Built from the
+ *  tools active in pi (issue #83): lists only active direct builtins, names
+ *  the active shell (bash, powershell, or both), and returns "" when no
+ *  shell is active. On ACP the native tools run agy-side: view_file rejects
+ *  real filesystem paths (artifact sandbox), and a silent native command past
+ *  the bridge's 5-minute stall guard is killed, so the note steers file paths
+ *  onto the bridge file tools and long commands onto the bridge shell. */
+export function acpToolNote(activeNames: readonly string[]): string {
+	const active = new Set(activeNames);
+	const shells = (["bash", "powershell"] as const).filter((name) => active.has(name));
+	if (shells.length === 0) return "";
+	const listed = PI_DEFAULT_TOOL_NAMES.filter((name) => active.has(name));
+	const shellTool = shells.length > 1 ? "shell tools (bash or powershell)" : `${shells[0]} tool`;
+	const shellCalls = shells.length > 1 ? "shell" : shells[0];
+	return `[ACP note: the Pi Bridge tools (${listed.join(", ")}) are in your tool list; call them directly. Your native file tools such as view_file only read brain artifacts and reject real filesystem paths; for any path on the user's machine use the Pi Bridge file tools. For anything that may run longer than a minute use the Pi Bridge ${shellTool}, never native run_command or execute: a silent native command running longer than five minutes is killed and its result is lost. Bridge ${shellCalls} calls are safe over long waits: the bridge answers STILL RUNNING with a callId and polling delivers the result even after many minutes. Keep native commands for short tasks only.]`;
+}
 
 /** Assemble the full agy prompt: system prompt block, pi-side digest, user
  *  prompt. Empty parts are dropped. Pure; exported for unit testing.
@@ -418,7 +432,7 @@ export function buildFullPrompt(
 	systemPrompt: string | undefined,
 	digest: string,
 	prompt: string,
-	options?: { codemodeOnly?: boolean; codemodeMixed?: boolean; acpToolsDirect?: boolean; lean?: boolean; sendEmptySystemPrompt?: boolean; sysPromptUpdate?: boolean; userAppend?: string },
+	options?: { codemodeOnly?: boolean; codemodeMixed?: boolean; acpNote?: string; lean?: boolean; sendEmptySystemPrompt?: boolean; sysPromptUpdate?: boolean; userAppend?: string; elicitation?: boolean },
 ): string {
 	const parts: string[] = [];
 	const notes = toolNotes(options);
@@ -442,10 +456,11 @@ export function buildFullPrompt(
  *  staged agent file (which concatenates the notes without buildFullPrompt).
  *  Lean sessions ship NO notes: every note asserts a typed per-tool surface
  *  a lean agent never has; the staged lean agent body is the protocol. */
-function toolNotes(options?: { codemodeOnly?: boolean; codemodeMixed?: boolean; acpToolsDirect?: boolean; lean?: boolean }): string {
+function toolNotes(options?: { codemodeOnly?: boolean; codemodeMixed?: boolean; acpNote?: string; lean?: boolean; elicitation?: boolean }): string {
 	if (options?.lean) return "";
 	const parts = [TOOL_PRIORITY_NOTE];
-	if (options?.acpToolsDirect) parts.push(ACP_TOOL_NOTE);
+	if (options?.elicitation) parts.push(ELICITATION_NOTE);
+	if (options?.acpNote) parts.push(options.acpNote);
 	if (options?.codemodeMixed) parts.push(CODEMODE_MIXED_NOTE);
 	if (options?.codemodeOnly) parts.push(CODEMODE_NOTE);
 	return parts.join("\n\n");
@@ -882,6 +897,13 @@ export interface NativeDisplayEvent {
 	command?: string;
 	output?: string;
 	diff?: string;
+	/** Shell card fields persisted on agy-native-event entries. */
+	shellBody?: boolean;
+	exitCode?: number;
+	outputOmittedLines?: number;
+	outputTruncated?: boolean;
+	/** Wall time from the native call's start to its completion (ACP). */
+	durationMs?: number;
 }
 
 /** Receives every ACP native tool event (started, completed, failed). Text
@@ -1410,6 +1432,8 @@ export class ToolRoundTrips {
 	 *  only after at least one shadow tool is registered, so an approval
 	 *  toolUse can never dispatch to the REAL builtin and execute locally. */
 	#approvalPark?: ApprovalParkApi;
+	#approvalGateMode: "shadow" | "dedicated" = "shadow";
+	#approvalGateTools: "changes" | "all" = "changes";
 
 	/** Accepts a driver or a getter: with two engines wired, the ACTIVE driver
 	 *  is resolved at call time from config (plan §9.5). */
@@ -1578,6 +1602,16 @@ export class ToolRoundTrips {
 		this.#approvalPark = api;
 	}
 
+	/** Active approval-gate tool naming mode for parked calls. */
+	set approvalGateMode(mode: "shadow" | "dedicated") {
+		this.#approvalGateMode = mode;
+	}
+
+	/** Active approval-gate tool coverage (approvals.gateTools). */
+	set approvalGateTools(gateTools: "changes" | "all") {
+		this.#approvalGateTools = gateTools;
+	}
+
 	/** Approval gate (docs/TODO.md 2.5): a PreToolUse hook parked a native agy
 	 *  tool call. Interrupt the pi-side view of the still-running agy turn
 	 *  with a toolUse for the SHADOW tool (same bridge_call mechanism as G9,
@@ -1599,14 +1633,15 @@ export class ToolRoundTrips {
 		const args = (payload.toolCall.args && typeof payload.toolCall.args === "object"
 			? payload.toolCall.args
 			: {}) as Record<string, unknown>;
-		const mapped = mapNativeToShadow(native, args);
-		if (!mapped) return deny(`tool ${native} did not map to a shadow call (ungated or unresolved target path)`);
+		const mapped = mapNativeToGate(native, args, this.#approvalGateTools);
+		if (!mapped) return deny(`tool ${native} did not map to a gate tool call (ungated or unresolved target path)`);
 		// Under OMP the approval rides the dedicated tool (OMP builtins are
-		// never shadowed); under pi, the shadow builtin with markers.
+		// never shadowed); under pi, the configured shadow/dedicated gate tool with markers.
+		const gateTool = gateToolName(mapped.kind, this.#approvalGateMode);
 		const call = isOmpHost()
 			? ompApprovalToolCall(native, mapped.input, ticket)
 			: {
-					name: mapped.shadow,
+					name: gateTool,
 					args: {
 						...mapped.input,
 						[GATE_MARKER]: true,
@@ -2094,6 +2129,10 @@ function acpQueryArg(args: Record<string, unknown>): string | undefined {
 	return undefined;
 }
 
+function acpCommandArg(args: Record<string, unknown>): string | undefined {
+	return ["CommandLine", "command_line", "command"].map((k) => args[k]).find((v): v is string => typeof v === "string" && v.length > 0);
+}
+
 export function consumeActivity(
 	stream: AssistantMessageEventStream,
 	blocks: BlockState,
@@ -2155,7 +2194,7 @@ export function consumeActivity(
 					}
 					diffText = diffCtx.diffEdit(file, disk).text;
 				}
-				const command = ["CommandLine", "command_line", "command"].map((k) => activity.args[k]).find((v): v is string => typeof v === "string" && v.length > 0);
+				const command = acpCommandArg(activity.args);
 				// Read/search calls carry no diff; capture their target so the
 				// entry keeps the path/query and the compaction fileOps (#32)
 				// can list what agy read. Allowlist beats arg shape: a rename
@@ -2168,7 +2207,7 @@ export function consumeActivity(
 				let displayed = false;
 				try {
 					if (feats.onNativeEvent) {
-						inline = feats.onNativeEvent({ name: activity.name, mcpServer: activity.mcpServer, status: "completed", path: file ?? readPath, query, command, output: activity.output, diff: diffText, callId: callIdArg(activity.args) });
+						inline = feats.onNativeEvent({ name: activity.name, mcpServer: activity.mcpServer, status: "completed", path: file ?? readPath, query, command, output: activity.output, exitCode: activity.exitCode, diff: diffText, callId: callIdArg(activity.args), durationMs: activity.durationSeconds === undefined ? undefined : Math.round(activity.durationSeconds * 1000) });
 						displayed = true;
 					}
 				} catch { /* A stale renderer must never fail the model turn. */ }
@@ -2236,7 +2275,8 @@ export function consumeActivity(
 		case "tool_error":
 			if (feats.engine === "acp" && feats.onNativeEvent) {
 				try {
-					const inline = feats.onNativeEvent({ name: activity.name, mcpServer: activity.mcpServer, status: "failed", output: activity.message, callId: activity.args ? callIdArg(activity.args) : undefined });
+					const args = activity.args ?? {};
+					const inline = feats.onNativeEvent({ name: activity.name, mcpServer: activity.mcpServer, status: "failed", command: acpCommandArg(args), output: activity.message, exitCode: activity.exitCode, callId: callIdArg(args), durationMs: activity.durationSeconds === undefined ? undefined : Math.round(activity.durationSeconds * 1000) });
 					if (typeof inline === "string" && inline) appendThinking(stream, blocks, inline);
 					return "continue";
 				} catch { /* Fall back to a thinking label. */ }
@@ -2524,19 +2564,27 @@ async function runTurnDriver(
 	const codemodeMixedNote =
 		config.bridgeTools === "all" && (deps.catalogHasTool || deps.hasActiveTool) && codemodeBridged;
 	// The ACP note ships only when the engine's catalog actually declares
-	// pi's builtins: bridgeTools "all" on ACP AND bash in pi's active set
-	// (pi can start with a narrowed toolset; a hidden bash is a deliberate
-	// session-local override and keeps the note). Without the probe the note
-	// would point at tools agy cannot call and forbid its only working ones.
-	// Same staleness window as codemodeNote: a /agy bridge flip re-reads on
-	// the next conversation, the held one keeps its note until then.
-	let acpBashActive = true;
+	// pi's builtins: bridgeTools "all" on ACP AND an active shell (bash or
+	// powershell, issue #83; pi can start with a narrowed toolset, and a
+	// hidden shell means there is no bridge shell to steer commands to). It
+	// lists only the active direct builtins; a throwing probe falls back to
+	// the full list. Same staleness window as codemodeNote: a /agy bridge flip
+	// re-reads on the next conversation, the held one keeps its note until then.
+	// Fallback when the probe is absent or throws: every core builtin, minus
+	// powershell off Windows (it only exists there).
+	const fallbackDirect: readonly string[] = PI_DEFAULT_TOOL_NAMES.filter(
+		(name) => name !== "powershell" || process.platform === "win32",
+	);
+	let activeDirect: readonly string[] = fallbackDirect;
 	try {
-		acpBashActive = deps.hasActiveTool?.("bash") ?? true;
+		if (deps.hasActiveTool) {
+			const probe = deps.hasActiveTool;
+			activeDirect = PI_DEFAULT_TOOL_NAMES.filter((name) => probe(name));
+		}
 	} catch {
-		acpBashActive = true;
+		activeDirect = fallbackDirect;
 	}
-	const acpToolsDirect = deps.engine === "acp" && config.bridgeTools === "all" && acpBashActive;
+	const acpNote = deps.engine === "acp" && config.bridgeTools === "all" ? acpToolNote(activeDirect) : "";
 	// Lean agent mode: notes suppressed (see toolNotes); latched at factory
 	// time because the spawned process only saw the flag at spawn.
 	const lean = deps.leanAgent === true;
@@ -2761,11 +2809,12 @@ async function runTurnDriver(
 				text = buildFullPrompt(sys, "", deliveredPrompt, {
 					codemodeOnly: codemodeNote,
 					codemodeMixed: codemodeMixedNote,
-					acpToolsDirect,
+					acpNote,
 					lean: suppressToolNotes,
 					sendEmptySystemPrompt: sys === "",
 					sysPromptUpdate,
 					userAppend: userAppend.text,
+					elicitation: engine === "acp" && config.acp.elicitation,
 				});
 				promptTexts.set(cacheKey, text);
 			}
@@ -3029,11 +3078,12 @@ async function runTurnDriver(
 						? buildFullPrompt(sysPrompt, inlineDigest, deliveredPrompt, {
 								codemodeOnly: codemodeNote,
 								codemodeMixed: codemodeMixedNote,
-								acpToolsDirect,
+								acpNote,
 								lean: suppressToolNotes,
 								sendEmptySystemPrompt: sysPrompt === "",
 								sysPromptUpdate: sysPlan?.ship === "update",
 								userAppend: userAppend.text,
+								elicitation: engine === "acp" && config.acp.elicitation,
 							})
 						: promptText(sysPrompt, sysPlan?.ship === "update")) +
 					(freshLate ? `\n\n${buildLateResultPrompt(late)}` : "");
@@ -3049,7 +3099,7 @@ async function runTurnDriver(
 				const stagedBody = [
 					SYSTEM_PROMPT_PREAMBLE,
 					sysPrompt,
-					toolNotes({ codemodeOnly: codemodeNote, codemodeMixed: codemodeMixedNote, acpToolsDirect, lean: suppressToolNotes }),
+					toolNotes({ codemodeOnly: codemodeNote, codemodeMixed: codemodeMixedNote, acpNote, lean: suppressToolNotes }),
 					...(userAppend.text ? [userAppend.text] : []),
 				]
 					.filter((part) => part.length > 0)

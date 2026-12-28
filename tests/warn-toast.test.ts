@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { warnToastText } from "../src/warn-toast.js";
+import { warnToastText } from "../src/warn-toast.ts";
 
 // The warn-to-toast wrapper must classify BOTH drivers' event names: the ACP
 // driver logs bare "stall"/"timeout" (src/acp/driver.ts) while the stream-json
@@ -50,6 +50,13 @@ test("turn-error keeps its reason copy", () => {
 test("round-trip-fail names the bridge tool and reason", () => {
 	assert.equal(warnToastText("round-trip-fail", { name: "bash", reason: "escalation expired" }), "Bridge tool call failed: bash (escalation expired)");
 	assert.equal(warnToastText("round-trip-fail"), "Bridge tool call failed: tool (unknown)");
+});
+
+test("codemode-policy-staging-failed names the error", () => {
+	assert.equal(
+		warnToastText("codemode-policy-staging-failed", { error: "EACCES" }),
+		"Codemode native-tool policy could not be staged: EACCES",
+	);
 });
 
 test("unknown events keep the generic shape", () => {
