@@ -85,6 +85,7 @@ import {
 	ompPrepareSummaryImages,
 	ompSameSummary,
 	ompSummaryIdentityContent,
+	ompSummaryOwed,
 	ompStagedImageNote,
 } from "./omp/compaction-delivery.ts";
 import {
@@ -2365,7 +2366,8 @@ async function runTurnDriver(
 	// A sync fallback that cannot resume the recorded conversation clears this
 	// (see the dispatch fallback): the digest flow then runs as if unbound.
 	let existing = ephemeral ? null : store.get(key);
-	if (existing && hasUnrotatedCompaction(existing, context.messages)) {
+	const summaryAlreadyOwed = !ephemeral && ompSummaryOwed(deps.pendingCompactionHandoff, key);
+	if (existing && !summaryAlreadyOwed && hasUnrotatedCompaction(existing, context.messages)) {
 		const rotated = rotateSessionOnCompaction(store, key, deps.pendingCompactionHandoff);
 		if (rotated) {
 			deps.log?.("unannounced-compaction-rotate", { key, previousConversation: rotated }, "info");
