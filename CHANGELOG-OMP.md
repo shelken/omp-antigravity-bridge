@@ -4,7 +4,15 @@ Changes this fork carries on top of upstream `@estebanforge/pi-antigravity-bridg
 
 ## Unreleased
 
-_No unreleased changes._
+- omp: render upstream ACP shell cards (command prompt, tail preview, exit note, duration, and background) in the shared card renderer for both OMP and pi (display)
+- omp: support `approvals.gateTools: "all"` in the OMP approval gate and `antigravity_native_approval` tool (`read` tier for native reads, argument preview for other native tools), and wire `gate-tools` and `acp-elicitation` toggles in the shared settings menu (approval gate, settings)
+- omp: adapt `/agy sessions` import to OMP's `newSession` and `SessionManager` API (`setSessionName` and post-`newSession` binding when `withSession` is absent) (sessions)
+- omp: convert fork relative imports to explicit `.ts` specifiers matching upstream's module convention (packaging)
+- omp: tested with OMP 19.8.15 and agy 1.6.4; CI installs OMP 19.8.15 (packaging, docs)
+
+### Dropped (now shipped upstream)
+
+- omp: upstream 1.24.1 adopted `shouldKeepHome` and stale-start settlement guards in `AcpDriver` / `AcpConnection` to coordinate deterministic `--gemini-dir` staged homes across failed-init retries. The fork keeps only the immediate `!child.pid` pre-spawn release guard in `AcpConnection.start()` for Bun spawn errors.
 
 ## v1.23.12-omp.2 - 2026-12-22
 

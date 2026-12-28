@@ -61,6 +61,12 @@ OMP loads pi extensions through a compatibility layer that rewrites `@earendil-w
 - Above `mcp.namespaceThreshold` (default 12), one `mcp-<server>` command replaces the individual bash entries. `getActiveTools()` and `getAllTools()` still list the underlying `mcp__*` names. Keep filtering those, not `context.tools`.
 - `/btw` uses `<id>:side:conversation:btw:<topic>:<epoch>` and a developer reminder listing read-only tools. Its `context.tools` is the full cached catalog. A tool result ends the next request, with its call ID intact but a different signal. Route by topic and pending ID, never signal identity. Older side requests without the reminder stay text-only.
 
+### OMP 19.8.15 host changes
+
+- `/reload-plugins` hot-reloads file extensions without restarting the session, firing `session_shutdown` (with `reason: "reload"`) before re-importing and running the factory again; `/reload` still refreshes context only.
+- `cmdCtx.newSession({ setup })` commits the new session before running `setup(sessionManager)`, exposes `sessionManager.setSessionName(title, "user")` instead of pi's `appendSessionInfo`, and does not call `withSession`. `/agy sessions` uses `importReplayedSession()` (`src/omp/session-import.ts`) to support both hosts.
+- `steeringTarget` now defaults to `aside`, and automatic compaction prefers a background handoff before `snapcompact` when server compaction is unavailable.
+
 ## Verification
 
 - `npm run typecheck`: TypeScript against upstream pi dev dependencies.
