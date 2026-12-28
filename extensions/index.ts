@@ -153,7 +153,7 @@ import { Type } from "typebox";
 import { patchStatus, restorePatch } from "../src/patch-cleanup.ts";
 import { withDialogLock } from "../src/dialog-lock.ts";
 import {
-	POLL_RUN_CARD, acpPermissionPolicy, applySettingsChange, canonicalToolArgPaths, collectOmpNativeFileOps, createOmpOneshots, effectiveGateMode, emitDisplayCard, emitNativeEventStep, importLegacyDialogs, isOmpHost,
+	POLL_RUN_CARD, acpPermissionPolicy, applySettingsChange, canonicalToolArgPaths, collectOmpNativeFileOps, createOmpOneshots, effectiveGateMode, emitDisplayCard, emitNativeEventStep, importLegacyDialogs, importReplayedSession, isOmpHost,
 	isOmpWorkerRealm, nativeStepMode, nativeStepsPickerRows, nativeStepsSettingsRows, ompModelThinking, ompRefusesPatchCleanup, ompSettingsMenu,
 	ompSessionKind, pollRunSummary, readOmpApprovalSettings, registerCardContextFilter, registerCardRenderers, runStepsCommand, sessionKindOf,
 	setupOmpHost, shouldRegisterReplayWrapper, showReport, watchOmpModelChanges, wireOmpApprovalGate, type DialogRow, type NativeSteps, type SessionKind,
@@ -2085,18 +2085,15 @@ function registerAgyCommand(pi: ExtensionAPI, ctx: AgyCommandCtx): void {
 					return;
 				}
 				const title = target.title?.trim();
-				const created = await cmdCtx.newSession({
-					setup: async (sessionManager) => {
-						for (const message of messages) sessionManager.appendMessage(message);
-						if (title) sessionManager.appendSessionInfo(title);
-					},
-					withSession: async (replacedCtx) => {
-						const sid = (replacedCtx.sessionManager as { getSessionId?: () => string }).getSessionId?.();
+				const created = await importReplayedSession(cmdCtx as never, {
+					messages,
+					title,
+					bind: (sid, boundCwd, boundUi) => {
 						if (!sid) {
-							replacedCtx.ui.notify("Could not determine the new Pi session id; Antigravity session not bound.", "error");
+							boundUi.notify("Could not determine the new Pi session id; Antigravity session not bound.", "error");
 							return;
 						}
-						const key = sessionKey({ sessionId: sid }, replacedCtx.cwd, ctx.engine, ctx.leanAgent);
+						const key = sessionKey({ sessionId: sid }, boundCwd, ctx.engine, ctx.leanAgent);
 						const last = messages[messages.length - 1];
 						ctx.store.set(key, {
 							conversationId: forkedId,
@@ -2104,7 +2101,7 @@ function registerAgyCommand(pi: ExtensionAPI, ctx: AgyCommandCtx): void {
 							lastMessageCount: messages.length,
 							...(last ? { digestBoundary: boundaryFingerprint(last) } : {}),
 						});
-						replacedCtx.ui.notify(
+						boundUi.notify(
 							`Imported Antigravity session "${title || target.sessionId.slice(0, 8)}" (${messages.length} messages, forked copy). Select an antigravity model to continue it.`,
 							"info",
 						);

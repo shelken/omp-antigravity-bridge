@@ -37,4 +37,5 @@ export { nativeStepsPickerRows, nativeStepsSettingsRows, runStepsCommand } from 
 export { showReport } from "./report.js";
 export { ompSettingsMenu } from "./pickers.js";
 export { sessionKindOf, type SessionKind } from "./runtime.js";
+export { importReplayedSession } from "./session-import.ts";
 export { canonicalToolArgPaths } from "./edit-paths.js";
