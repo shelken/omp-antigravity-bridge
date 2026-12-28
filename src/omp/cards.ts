@@ -18,9 +18,10 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { textRows, type RowsComponent } from "./rows.js";
 import type { AgyConfig } from "../config.js";
 import type { NativeSteps } from "./config.js";
-import { POLL_TOOL_NAME, type NativeDisplayEvent } from "../provider.js";
-import type { PollRunData } from "../poll-fold.js";
-import { isOmpHost } from "./host.js";
+import { POLL_TOOL_NAME, type NativeDisplayEvent } from "../provider.ts";
+import type { PollRunData } from "../poll-fold.ts";
+import { formatToolDuration, parseShellOutput, SHELL_PREVIEW_LINES } from "../shell-display.ts";
+import { isOmpHost } from "./host.ts";
 
 export const NATIVE_EVENT_CARD = "agy-native-event";
 export const POLL_RUN_CARD = "agy-poll-run";
@@ -34,10 +35,13 @@ export function nativeStepMode(config: Pick<AgyConfig, "acp">): NativeSteps {
 /** The slice of the host theme the cards use (pi Theme and OMP Theme both fit). */
 export interface CardTheme {
 	fg(color: string, text: string): string;
+	bold?(text: string): string;
+	bg?(color: string, text: string): string;
 }
 
 export interface CardRenderOptions {
 	expanded: boolean;
+	keyHint?: (key: string, description: string) => string;
 }
 
 export type CardEntryRenderer = (entry: { data?: unknown }, options: CardRenderOptions, theme: CardTheme) => RowsComponent | undefined;
@@ -58,6 +62,7 @@ export interface CardHost {
 	registerMessageRenderer(customType: string, renderer: CardMessageRenderer): void;
 	sendMessage(message: CardMessage): void;
 	appendEntry(customType: string, data?: unknown): void;
+	getActiveTools?(): string[];
 }
 
 function isNativeDisplayEvent(value: unknown): value is NativeDisplayEvent {
@@ -84,10 +89,66 @@ export function sanitizeCardText(value: string): string {
 
 const sanitizeOptional = (value: string | undefined): string | undefined => (value === undefined ? undefined : sanitizeCardText(value));
 
-/** Native Antigravity tool step: status mark, tool name, most specific detail; expanded adds path, diff and output. */
-export function renderNativeEventCard(data: unknown, expanded: boolean, theme: CardTheme): RowsComponent {
+function shellPromptSymbol(getActiveTools?: () => string[]): string {
+	try {
+		const active = getActiveTools?.();
+		if (active?.includes("powershell")) return "PS>";
+		if (active?.includes("bash")) return "$";
+	} catch {
+		/* fall through to platform */
+	}
+	return process.platform === "win32" ? "PS>" : "$";
+}
+
+function earlierLines(count: number): string {
+	return `${count} earlier line${count === 1 ? "" : "s"}`;
+}
+
+/** Native Antigravity tool step: shell cards for command steps; status mark, tool name and detail otherwise. */
+export function renderNativeEventCard(
+	data: unknown,
+	expanded: boolean,
+	theme: CardTheme,
+	opts?: { keyHint?: CardRenderOptions["keyHint"]; getActiveTools?: () => string[] },
+): RowsComponent {
 	const raw = isNativeDisplayEvent(data) ? data : undefined;
 	const event = raw && { ...raw, query: sanitizeOptional(raw.query), command: sanitizeOptional(raw.command), output: sanitizeOptional(raw.output), diff: sanitizeOptional(raw.diff) };
+	if (event?.command && !event.path && !event.diff && !event.query) {
+		const parsed = event.shellBody
+			? { exitCode: event.exitCode, body: (event.output ?? "").replace(/\s+$/, "") }
+			: parseShellOutput(event.output);
+		const exitCode = event.exitCode ?? parsed.exitCode;
+		const bodyLines = parsed.body ? parsed.body.split(/\r?\n/) : [];
+		const cmdLines = event.command.split(/\r?\n/);
+		const failed = event.status === "failed" || (exitCode !== undefined && exitCode !== 0);
+		const prompt = shellPromptSymbol(opts?.getActiveTools);
+		const header = expanded
+			? cmdLines.map((line, i) => (i === 0 ? `${prompt} ` : "    ") + line).join("\n")
+			: `${prompt} ${cmdLines[0]}${cmdLines.length > 1 ? " …" : ""}`;
+		const exitNote = exitCode !== undefined && exitCode !== 0 ? ` (exit ${exitCode})` : "";
+		const title = typeof theme.bold === "function" ? theme.bold(header) : header;
+		const lines = [theme.fg("toolTitle", title) + (exitNote ? theme.fg("error", exitNote) : "")];
+		const expandHint = typeof opts?.keyHint === "function" ? `, ${opts.keyHint("app.tools.expand", "to expand")}` : "";
+		if (expanded && bodyLines.length > 0) {
+			const omitted = event.outputOmittedLines ?? 0;
+			if (omitted > 0) lines.push("", theme.fg("muted", `... (${earlierLines(omitted)} not saved)`));
+			else if (event.outputTruncated) lines.push("", theme.fg("muted", "... (earlier output truncated)"));
+			lines.push("", ...bodyLines.map((line) => theme.fg("toolOutput", line)));
+		} else if (bodyLines.length > 0) {
+			const hidden = (event.outputOmittedLines ?? 0) + Math.max(0, bodyLines.length - SHELL_PREVIEW_LINES);
+			lines.push("");
+			if (hidden > 0) {
+				lines.push(theme.fg("muted", `... (${earlierLines(hidden)}`) + expandHint + theme.fg("muted", ")"));
+			} else if (event.outputTruncated) {
+				lines.push(theme.fg("muted", "... (earlier output truncated") + expandHint + theme.fg("muted", ")"));
+			}
+			lines.push(...bodyLines.slice(-SHELL_PREVIEW_LINES).map((line) => theme.fg("toolOutput", line)));
+		}
+		if (event.durationMs !== undefined) lines.push("", theme.fg("muted", `Took ${formatToolDuration(event.durationMs)}`));
+		const bgName = failed ? "toolErrorBg" : "toolSuccessBg";
+		const bg = typeof theme.bg === "function" ? (s: string) => theme.bg!(bgName, s) : undefined;
+		return textRows(lines.join("\n"), { padX: 1, padY: 1, bg });
+	}
 	// Collapsed detail: most-specific signal wins (path, query, command, agy's
 	// own display text). The name is NOT a fallback here - it rendered "ls ls"
 	// duplication whenever the event carried neither path nor command.
@@ -167,13 +228,18 @@ export function pollRunSummary(run: PollRunData): string {
 
 /** Register both card renderers on the current host. */
 export function registerCardRenderers(pi: CardHost): void {
+	const getActiveTools = typeof pi.getActiveTools === "function" ? () => pi.getActiveTools!() : undefined;
 	if (isOmpHost()) {
-		pi.registerMessageRenderer(NATIVE_EVENT_CARD, (message, { expanded }, theme) => renderNativeEventCard(message.details, expanded, theme));
+		pi.registerMessageRenderer(NATIVE_EVENT_CARD, (message, { expanded, keyHint }, theme) =>
+			renderNativeEventCard(message.details, expanded, theme, { keyHint, getActiveTools }),
+		);
 		pi.registerMessageRenderer(POLL_RUN_CARD, (message, { expanded }, theme) => renderPollRunCard(message.details, expanded, theme));
 		return;
 	}
 	if (typeof pi.registerEntryRenderer !== "function") return;
-	pi.registerEntryRenderer(NATIVE_EVENT_CARD, (entry, { expanded }, theme) => renderNativeEventCard(entry.data, expanded, theme));
+	pi.registerEntryRenderer(NATIVE_EVENT_CARD, (entry, { expanded, keyHint }, theme) =>
+		renderNativeEventCard(entry.data, expanded, theme, { keyHint, getActiveTools }),
+	);
 	pi.registerEntryRenderer(POLL_RUN_CARD, (entry, { expanded }, theme) => renderPollRunCard(entry.data, expanded, theme));
 }
 

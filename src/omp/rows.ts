@@ -41,9 +41,18 @@ export async function loadTextWrap(): Promise<void> {
 	}
 }
 
+export interface TextRowsOptions {
+	padX?: number;
+	padY?: number;
+	bg?: (line: string) => string;
+}
+
 /** Immutable multi-line text, wrapped per render width (cached per width). */
-export function textRows(text: string): RowsComponent {
+export function textRows(text: string, options?: TextRowsOptions): RowsComponent {
 	const normalized = text.trim() ? text.replace(/\t/g, "   ") : "";
+	const padX = Math.max(0, options?.padX ?? 0);
+	const padY = Math.max(0, options?.padY ?? 0);
+	const bg = options?.bg;
 	let cachedWidth = -1;
 	let cachedRows: string[] = [];
 	return {
@@ -51,7 +60,13 @@ export function textRows(text: string): RowsComponent {
 			if (!normalized) return [];
 			if (width !== cachedWidth) {
 				cachedWidth = width;
-				cachedRows = wrapText ? wrapText(normalized, Math.max(1, width)) : normalized.split("\n");
+				const innerWidth = Math.max(1, width - padX * 2);
+				const wrapped = wrapText ? wrapText(normalized, innerWidth) : normalized.split("\n");
+				const pad = padX > 0 ? " ".repeat(padX) : "";
+				const padded = pad ? wrapped.map((line) => `${pad}${line}${pad}`) : wrapped;
+				const blank = padY > 0 ? Array.from({ length: padY }, () => "") : [];
+				const rows = blank.length > 0 ? [...blank, ...padded, ...blank] : padded;
+				cachedRows = bg ? rows.map((line) => bg(line)) : rows;
 			}
 			return cachedRows;
 		},
