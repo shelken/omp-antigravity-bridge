@@ -259,8 +259,9 @@ export class SessionReplayImporter {
 		if (kind === "tool_call") {
 			this.#flushUser();
 			const rawId = stringField(u.toolCallId);
-			let id = rawId ?? `imported-tool-${++this.#toolSeq}`;
-			if (rawId && this.#seenToolCallIds.has(id)) id = `${id}-${++this.#toolSeq}`;
+			const base = rawId ?? "imported-tool";
+			let id = rawId ?? `${base}-${++this.#toolSeq}`;
+			while (this.#seenToolCallIds.has(id)) id = `${base}-${++this.#toolSeq}`;
 			this.#seenToolCallIds.add(id);
 			if (rawId) this.#activeToolCallId.set(rawId, id);
 			const args: Record<string, string> = {

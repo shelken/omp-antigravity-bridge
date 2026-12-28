@@ -184,13 +184,16 @@ describe("approval-gate wiring", () => {
 			}
 
 			// A later in-process session resolving its gate to "off" must not delete
-			// the live realm's staged hooks.json or reset realm.approvalGateTools().
+			// the live realm's staged hooks.json or reset realm.approvalGateTools(),
+			// AND must inherit the active realm gate (registering the approval tool)
+			// so its ACP connection's hook tickets do not stall unwired.
 			process.env.AGY_APPROVALS = "off";
 			const childOff = session("sub");
 			await childOff.start();
 			try {
 				expect(fs.existsSync(hooksPath)).toBe(true);
 				expect(bridgeRealm().approvalGateTools()).toBe("all");
+				expect(childOff.approvalTools()).toEqual([OMP_APPROVAL_TOOL_NAME]);
 			} finally {
 				await childOff.shutdown();
 			}

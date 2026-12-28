@@ -83,7 +83,7 @@ import {
 	type GateToolKind,
 } from "../src/approval-gate.ts";
 import { detectPermissionGateExtensions, resolveGateMode } from "../src/approval-detect.ts";
-import { buildRoutingGroup, hookScriptSource, mergeHookGroupIntoAcpHome, removeGateHooks, routingGroupKey, routingHookScriptPath, stageGateHooks, sweepWorkspaceGateGroups } from "../src/approval-hook.ts";
+import { buildRoutingGroup, gateHooksStaged, hookScriptSource, mergeHookGroupIntoAcpHome, removeGateHooks, routingGroupKey, routingHookScriptPath, stageGateHooks, sweepWorkspaceGateGroups } from "../src/approval-hook.ts";
 import { activeCodemodePolicy, routingHookScriptSource, routingMatcher, type CodemodePolicyState } from "../src/codemode-policy.ts";
 import { StreamDriver } from "../src/driver.ts";
 import { AcpDriver } from "../src/acp/driver.ts";
@@ -1472,7 +1472,7 @@ export default async function (pi: ExtensionAPI): Promise<void> {
 		if (mcpHandle) return; // already running (reload re-fires session_start)
 		if (isOmpWorkerRealm()) return;
 		gateUnavailable = gateMode === "off" ? undefined : "approval gate not staged yet";
-		if (bridgeMode === "none" && gateMode === "off") return; // user opted out
+		if (bridgeMode === "none" && gateMode === "off" && !(isOmpHost() && gateHooksStaged())) return; // user opted out
 		// The host's own skill list when it has one (pi.getCommands, which
 		// already applies pi's project-trust gate); otherwise scan, loading
 		// project skill locations only after the project is trusted.
@@ -1651,7 +1651,11 @@ export default async function (pi: ExtensionAPI): Promise<void> {
 			{
 				const cfg = loadConfig();
 				if (isOmpHost()) fileLog.log("omp-approval-settings", readOmpApprovalSettings(pi) ?? { unavailable: true }, "info");
-				const mode = gateMode;
+				// Under OMP, a later in-process session shares the realm's staged
+				// hooks.json: if hooks are already staged, inherit the gate so the
+				// child registers antigravity_native_approval and wires its park
+				// instead of leaving incoming hook tickets unwired.
+				const mode = isOmpHost() && !r.first && gateMode === "off" && gateHooksStaged() ? "dedicated" : gateMode;
 				gateActive = mode !== "off";
 				if (mode !== "off" && engine === "acp") {
 					// Staged-home hook delivery is probe-verified on agy 1.5.12

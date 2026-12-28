@@ -498,12 +498,21 @@ test("approval deduplication scopes by surface, conversation, tool, and argument
 			...baseCall,
 			toolCall: { id: "call-1", name: "run_command", args: { CommandLine: "rm -rf /tmp/x", Cwd: "/w" } },
 		});
+		const diffProtoArgs = await post(handle.token, {
+			...baseCall,
+			toolCall: {
+				id: "call-1",
+				name: "run_command",
+				args: JSON.parse('{"CommandLine":"echo hi","Cwd":"/w","__proto__":{"polluted":true}}'),
+			},
+		});
 		const diffConv = await post(handle.token, { ...baseCall, conversationId: "conv-2" });
 		const diffRoute = await post(routeB.token, baseCall);
 		assert.notEqual(diffArgs.ticket, first.ticket);
+		assert.notEqual(diffProtoArgs.ticket, first.ticket);
 		assert.notEqual(diffConv.ticket, first.ticket);
 		assert.notEqual(diffRoute.ticket, first.ticket);
-		assert.equal(parkedA.length, 3);
+		assert.equal(parkedA.length, 4);
 		assert.equal(parkedB.length, 1);
 	} finally {
 		routeB.remove();

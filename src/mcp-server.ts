@@ -55,7 +55,7 @@ function stableJson(value: unknown): string | null {
 		seen.add(v);
 		try {
 			if (Array.isArray(v)) return v.map(canonical);
-			const out: Record<string, unknown> = {};
+			const out = Object.create(null) as Record<string, unknown>;
 			for (const key of Object.keys(v as Record<string, unknown>).sort()) {
 				out[key] = canonical((v as Record<string, unknown>)[key]);
 			}

@@ -243,3 +243,23 @@ test("SessionReplayImporter routes tool_call_update to the latest renamed duplic
 	assert.notEqual(results[1]?.toolCallId, "dup");
 	assert.deepEqual(results[1]?.content, [{ type: "text", text: "second output" }]);
 });
+
+test("SessionReplayImporter avoids collisions when raw toolCallIds match generated suffixes", () => {
+	const importer = new SessionReplayImporter({ timestamp: 1000 });
+	importer.push({ sessionUpdate: "tool_call", toolCallId: "dup", title: "Run read_file", kind: "read", status: "pending" });
+	importer.push({ sessionUpdate: "tool_call_update", toolCallId: "dup", status: "completed", rawOutput: "one" });
+	importer.push({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: "a" } });
+	importer.push({ sessionUpdate: "tool_call", toolCallId: "dup-1", title: "Run read_file", kind: "read", status: "pending" });
+	importer.push({ sessionUpdate: "tool_call_update", toolCallId: "dup-1", status: "completed", rawOutput: "two" });
+	importer.push({ sessionUpdate: "agent_message_chunk", content: { type: "text", text: "b" } });
+	importer.push({ sessionUpdate: "tool_call", toolCallId: "dup", title: "Run read_file", kind: "read", status: "pending" });
+	importer.push({ sessionUpdate: "tool_call_update", toolCallId: "dup", status: "completed", rawOutput: "three" });
+	const results = importer.finish().filter((m) => m.role === "toolResult");
+	assert.equal(results.length, 3);
+	assert.equal(new Set(results.map((r) => r.toolCallId)).size, 3);
+	assert.deepEqual(results.map((r) => r.content), [
+		[{ type: "text", text: "one" }],
+		[{ type: "text", text: "two" }],
+		[{ type: "text", text: "three" }],
+	]);
+});
