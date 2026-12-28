@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Message } from "@earendil-works/pi-ai";
-import { compactOmpUserMessageText } from "./omp/context.js";
+import { compactOmpUserMessageText } from "./omp/context.ts";
 
 export interface HistoryImage {
 	data: string;

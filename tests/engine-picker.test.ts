@@ -2,7 +2,7 @@
 // The overlay itself is TUI-bound; its logic lives in the two exports below.
 
 import { afterEach, test, vi } from "vitest";
-import { __setHostForTests } from "../src/omp/host.js";
+import { __setHostForTests } from "../src/omp/host.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";

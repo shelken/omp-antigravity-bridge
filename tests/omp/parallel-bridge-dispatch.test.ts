@@ -16,11 +16,11 @@ import {
 	createStreamSimple,
 	type BridgeCallResultShape,
 	type BridgeEscalation,
-} from "../../src/provider.js";
-import { SessionStore } from "../../src/sessions.js";
-import type { DriverActivity, TurnDriver, TurnHandle, TurnOutcome } from "../../src/driver-types.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { OMP_TOOLS } from "./fixtures/omp-context.js";
+} from "../../src/provider.ts";
+import { SessionStore } from "../../src/sessions.ts";
+import type { DriverActivity, TurnDriver, TurnHandle, TurnOutcome } from "../../src/driver-types.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { OMP_TOOLS } from "./fixtures/omp-context.ts";
 
 const MODEL = {
 	id: "gemini-4-hydrogen",

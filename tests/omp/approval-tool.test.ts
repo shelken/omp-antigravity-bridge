@@ -7,14 +7,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "vitest";
-import type { GateAskMode } from "../../src/config.js";
-import { type OmpSettingLookup, readOmpApprovalSettings } from "../../src/omp/approval-settings.js";
-import { __setHostForTests } from "../../src/omp/host.js";
+import type { GateAskMode } from "../../src/config.ts";
+import { type OmpSettingLookup, readOmpApprovalSettings } from "../../src/omp/approval-settings.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
 import {
 	createOmpApprovalTool,
 	OMP_APPROVAL_TOOL_NAME,
 	type ThemeLike,
-} from "../../src/omp/approval-tool.js";
+} from "../../src/omp/approval-tool.ts";
 
 const theme: ThemeLike = { fg: (_color, text) => text, bold: (text) => text };
 

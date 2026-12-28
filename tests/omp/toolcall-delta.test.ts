@@ -1,8 +1,8 @@
 import { createAssistantMessageEventStream, type Api, type AssistantMessageEvent, type Model } from "@earendil-works/pi-ai";
 import { describe, expect, it } from "vitest";
-import { TurnDiffContext } from "../../src/diff-render.js";
-import type { DriverActivity } from "../../src/driver-types.js";
-import { ToolRoundTrips, WrapperReplay, consumeActivity, type BlockState } from "../../src/provider.js";
+import { TurnDiffContext } from "../../src/diff-render.ts";
+import type { DriverActivity } from "../../src/driver-types.ts";
+import { ToolRoundTrips, WrapperReplay, consumeActivity, type BlockState } from "../../src/provider.ts";
 
 const NOOP_GIT_OPS = { toplevel: () => null, showHead: () => null };
 

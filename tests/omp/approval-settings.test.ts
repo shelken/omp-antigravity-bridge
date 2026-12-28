@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "vitest";
-import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.js";
+import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.ts";
 import {
 	acpPermissionPolicy,
 	effectiveGateMode,
@@ -14,8 +14,8 @@ import {
 	resolveOmpGateMode,
 	type OmpApprovalSettings,
 	type OmpSettingLookup,
-} from "../../src/omp/approval-settings.js";
-import { __setHostForTests } from "../../src/omp/host.js";
+} from "../../src/omp/approval-settings.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
 
 const scope = { kind: "omp-settings" };
 const ompPi = { pi: { settings: scope } };

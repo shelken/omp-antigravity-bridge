@@ -13,10 +13,10 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizeContext, type Api, type AssistantMessageEventStream, type Model } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import bridgeExtension from "../../extensions/index.js";
-import { bridgeMcpConfigDir, TOKEN_HEADER } from "../../src/mcp-server.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { __resetRealmForTests, approvalHookScriptPath, type BridgeStreamSimple } from "../../src/runtime.js";
+import bridgeExtension from "../../extensions/index.ts";
+import { bridgeMcpConfigDir, TOKEN_HEADER } from "../../src/mcp-server.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { __resetRealmForTests, approvalHookScriptPath, type BridgeStreamSimple } from "../../src/runtime.ts";
 
 const FAKE_ACP_SERVER = fileURLToPath(new URL("../helpers/fake-acp-server.mjs", import.meta.url));
 

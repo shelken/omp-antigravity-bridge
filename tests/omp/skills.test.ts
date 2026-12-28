@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { skillsFromCommands, type SkillCommandsHost } from "../../src/omp/skills.js";
-import { sessionSkills } from "../../src/skills.js";
-import { __setHostForTests } from "../../src/omp/host.js";
+import { skillsFromCommands, type SkillCommandsHost } from "../../src/omp/skills.ts";
+import { sessionSkills } from "../../src/skills.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
 
 const host = (commands: unknown[]): SkillCommandsHost => ({ getCommands: () => commands });
 

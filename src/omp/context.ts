@@ -5,8 +5,8 @@
 // helper returns exactly what the upstream code read before.
 
 import { getCurrentSystemPrompt, getCurrentTools, type TranscriptContext } from "@earendil-works/pi-ai";
-import { isOmpHost } from "./host.js";
-import { ompLabelPeerMessage } from "./peer-messages.js";
+import { isOmpHost } from "./host.ts";
+import { ompLabelPeerMessage } from "./peer-messages.ts";
 
 /** Replaces OMP's "MUST read skill://<name>" line: agy loads skills through
  *  the bridge's activate_skill tool, not OMP's internal URLs. */

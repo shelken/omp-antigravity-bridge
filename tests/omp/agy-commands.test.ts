@@ -8,10 +8,10 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import bridgeExtension from "../../extensions/index.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { __resetRealmForTests } from "../../src/runtime.js";
-import { warnToastText } from "../../src/warn-toast.js";
+import bridgeExtension from "../../extensions/index.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { __resetRealmForTests } from "../../src/runtime.ts";
+import { warnToastText } from "../../src/warn-toast.ts";
 
 const BOUND = "bound-conversation";
 const SESSION_ID = "session-under-test";

@@ -4,11 +4,11 @@
 // The display rule itself is nativeStepMode() in cards.ts.
 
 import type { ExtensionUIContext } from "@earendil-works/pi-coding-agent";
-import type { DialogRow } from "./dialog-types.js";
-import { configPath, loadConfig, saveConfig, type AgyConfig } from "../config.js";
-import { toNativeSteps } from "./config.js";
-import { nativeStepMode } from "./cards.js";
-import { isOmpHost } from "./host.js";
+import type { DialogRow } from "./dialog-types.ts";
+import { configPath, loadConfig, saveConfig, type AgyConfig } from "../config.ts";
+import { toNativeSteps } from "./config.ts";
+import { nativeStepMode } from "./cards.ts";
+import { isOmpHost } from "./host.ts";
 
 export const NATIVE_STEPS_ROW_ID = "native-steps";
 

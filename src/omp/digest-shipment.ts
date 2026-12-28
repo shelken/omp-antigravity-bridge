@@ -8,23 +8,23 @@
 // Run: npm test
 
 import type { Message } from "@earendil-works/pi-ai";
-import type { DriverTurnRequest } from "../driver-types.js";
+import type { DriverTurnRequest } from "../driver-types.ts";
 import {
 	ACP_DIGEST_UNCAPPED,
 	ACP_MESSAGE_BUDGET_BYTES,
 	acpMessageBytes,
 	fitDigestToFinalText,
 	type AcpDigestFit,
-} from "../acp/message-budget.js";
+} from "../acp/message-budget.ts";
 import {
 	packWithSummaryImages,
 	summaryImageNote,
 	summaryPagesNote,
 	type PackedSummaryFrame,
-} from "../acp/summary-images.js";
-import type { DigestOptions, DigestResult } from "../provider.js";
-import { ompFreshCompactionDigestCap } from "./compaction-delivery.js";
-import { isOmpHost } from "./host.js";
+} from "../acp/summary-images.ts";
+import type { DigestOptions, DigestResult } from "../provider.ts";
+import { ompFreshCompactionDigestCap } from "./compaction-delivery.ts";
+import { isOmpHost } from "./host.ts";
 
 /** One turn as it ships: prompt text, ACP's context block and images, and
  *  its size against the engine's text limit. `pagesLost` counts the summary

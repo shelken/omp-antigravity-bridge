@@ -8,11 +8,11 @@ import {
 	partitionBridgeTools,
 	serializeToolSchema,
 	type BridgeToolInfo,
-} from "../../src/bridge-catalog.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { unclassifiedOmpBuiltins } from "../../src/omp/tool-catalog.js";
-import { toPlainJsonSchema } from "../../src/omp/tool-schema.js";
-import { DELEGATION_ESCALATE_MS, ESCALATE_AFTER_MS, defaultEscalateAfterMs } from "../../src/provider.js";
+} from "../../src/bridge-catalog.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { unclassifiedOmpBuiltins } from "../../src/omp/tool-catalog.ts";
+import { toPlainJsonSchema } from "../../src/omp/tool-schema.ts";
+import { DELEGATION_ESCALATE_MS, ESCALATE_AFTER_MS, defaultEscalateAfterMs } from "../../src/provider.ts";
 
 const FALLBACK = { type: "object", properties: {}, additionalProperties: true };
 

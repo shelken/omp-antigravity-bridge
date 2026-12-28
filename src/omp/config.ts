@@ -2,8 +2,8 @@
 // only one-line hooks (fewer sync conflicts): the nativeSteps key and the
 // "inherit" approvals mode.
 
-import type { AcpConfig, GateAskMode } from "../config.js";
-import { isOmpHost } from "./host.js";
+import type { AcpConfig, GateAskMode } from "../config.ts";
+import { isOmpHost } from "./host.ts";
 
 /** OMP only: where ACP native tool steps (agy's own read_file, run_command,
  *  edits) show. "inline" (default): one trace line per step (plus edit

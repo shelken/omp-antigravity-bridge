@@ -2,18 +2,18 @@
 // the read slate named in its developer reminder. Each round gets a new
 // signal. Keep the driver and its MCP route for one question, not one topic.
 import type { Api, AssistantMessageEventStream, Model, SimpleStreamOptions, TranscriptContext } from "@earendil-works/pi-ai";
-import { AcpDriver } from "../acp/driver.js";
-import { stageAgyHome, removeStagedAgyHome } from "../acp/home.js";
-import { bridgeCatalogSplit, type BridgeToolInfo } from "../bridge-catalog.js";
-import { loadConfig, type Engine } from "../config.js";
-import { StreamDriver } from "../driver.js";
-import type { TurnDriver } from "../driver-types.js";
-import { LEAN_AGENT_NAME } from "../lean-agent.js";
-import { TOKEN_HEADER } from "../mcp-server.js";
-import { createStreamSimple, ToolRoundTrips } from "../provider.js";
-import type { BridgeStreamSimple, RealmSession } from "../runtime.js";
-import { canonicalToolArgPaths } from "./edit-paths.js";
-import type { OneshotProviderDeps } from "./oneshot-driver.js";
+import { AcpDriver } from "../acp/driver.ts";
+import { stageAgyHome, removeStagedAgyHome } from "../acp/home.ts";
+import { bridgeCatalogSplit, type BridgeToolInfo } from "../bridge-catalog.ts";
+import { loadConfig, type Engine } from "../config.ts";
+import { StreamDriver } from "../driver.ts";
+import type { TurnDriver } from "../driver-types.ts";
+import { LEAN_AGENT_NAME } from "../lean-agent.ts";
+import { TOKEN_HEADER } from "../mcp-server.ts";
+import { createStreamSimple, ToolRoundTrips } from "../provider.ts";
+import type { BridgeStreamSimple, RealmSession } from "../runtime.ts";
+import { canonicalToolArgPaths } from "./edit-paths.ts";
+import type { OneshotProviderDeps } from "./oneshot-driver.ts";
 
 export interface SideReadDeps extends OneshotProviderDeps {
 	bin: string;

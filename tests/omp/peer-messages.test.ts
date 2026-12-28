@@ -10,14 +10,14 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Api, Message, Model, SimpleStreamOptions } from "@earendil-works/pi-ai";
-import { ToolRoundTrips, createStreamSimple } from "../../src/provider.js";
-import { SessionStore } from "../../src/sessions.js";
-import type { DriverActivity, DriverTurnRequest, StreamDriver } from "../../src/driver.js";
-import type { TurnDriver } from "../../src/driver-types.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { compactOmpUserMessageText } from "../../src/omp/context.js";
-import { isOmpPeerMessage, ompLabelPeerMessage, ompSteerCarryText } from "../../src/omp/peer-messages.js";
-import { OMP_SYSTEM_PROMPT, OMP_TOOLS, ompContext } from "./fixtures/omp-context.js";
+import { ToolRoundTrips, createStreamSimple } from "../../src/provider.ts";
+import { SessionStore } from "../../src/sessions.ts";
+import type { DriverActivity, DriverTurnRequest, StreamDriver } from "../../src/driver.ts";
+import type { TurnDriver } from "../../src/driver-types.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { compactOmpUserMessageText } from "../../src/omp/context.ts";
+import { isOmpPeerMessage, ompLabelPeerMessage, ompSteerCarryText } from "../../src/omp/peer-messages.ts";
+import { OMP_SYSTEM_PROMPT, OMP_TOOLS, ompContext } from "./fixtures/omp-context.ts";
 
 // OMP 19.5/19.6 prompts/system/irc-incoming.md, rendered.
 const PEER = [

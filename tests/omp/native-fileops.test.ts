@@ -9,17 +9,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionAPI, SessionEntry } from "@earendil-works/pi-coding-agent";
-import bridgeExtension from "../../extensions/index.js";
-import { saveConfig } from "../../src/config.js";
-import { createFileOps } from "../../src/native-fileops.js";
-import { __setHostForTests } from "../../src/omp/host.js";
+import bridgeExtension from "../../extensions/index.ts";
+import { saveConfig } from "../../src/config.ts";
+import { createFileOps } from "../../src/native-fileops.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
 import {
 	collectOmpNativeFileOps,
 	emitNativeEventStep,
 	recordOmpNativeFileOp,
-} from "../../src/omp/native-fileops.js";
-import { __resetRealmForTests, type BridgeStreamSimple } from "../../src/runtime.js";
-import { model, ompContext, ompUser } from "./fixtures/omp-context.js";
+} from "../../src/omp/native-fileops.ts";
+import { __resetRealmForTests, type BridgeStreamSimple } from "../../src/runtime.ts";
+import { model, ompContext, ompUser } from "./fixtures/omp-context.ts";
 
 const FAKE_ACP_SERVER = fileURLToPath(new URL("../helpers/fake-acp-server.mjs", import.meta.url));
 

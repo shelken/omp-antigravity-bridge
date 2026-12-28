@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, test } from "vitest";
-import { AcpDriver } from "../../src/acp/driver.js";
+import { AcpDriver } from "../../src/acp/driver.ts";
 
 const FAKE_SERVER = fileURLToPath(new URL("../helpers/fake-acp-server.mjs", import.meta.url));
 

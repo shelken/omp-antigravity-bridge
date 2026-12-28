@@ -12,7 +12,7 @@ import { projectHistory, serializeHistory, type HistoryProjection, type StagedIm
 import { SessionSyncCoordinator, type HistorySyncPlan, type SessionSyncState, type SyncOptions } from "../history-sync.ts";
 import type { AgySession } from "../sessions.ts";
 import type { Message } from "@earendil-works/pi-ai";
-import { ACP_MESSAGE_BUDGET_BYTES, acpMessageBytes } from "./message-budget.js";
+import { ACP_MESSAGE_BUDGET_BYTES, acpMessageBytes } from "./message-budget.ts";
 import {
 	HISTORY_URI,
 	OutboundFrameBudgetError,

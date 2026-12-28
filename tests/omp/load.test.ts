@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { __setHostForTests } from "../../src/omp/host.js";
+import { __setHostForTests } from "../../src/omp/host.ts";
 
 let agentDir: string;
 const prevAgentDir = process.env.PI_CODING_AGENT_DIR;
@@ -51,7 +51,7 @@ function ompShapedPi(): { api: ExtensionAPI; calls: Map<string, unknown[][]> } {
 
 describe("extension load on an OMP-shaped host", () => {
 	it("registers the antigravity provider on the ACP engine without registerEntryRenderer", async () => {
-		const { default: factory } = await import("../../extensions/index.js");
+		const { default: factory } = await import("../../extensions/index.ts");
 		const { api, calls } = ompShapedPi();
 		await factory(api);
 		const providers = calls.get("registerProvider") ?? [];
@@ -59,7 +59,7 @@ describe("extension load on an OMP-shaped host", () => {
 	});
 
 	it("does not toast a model switch after /resume restores the session's model", async () => {
-		const { default: factory } = await import("../../extensions/index.js");
+		const { default: factory } = await import("../../extensions/index.ts");
 		const { api, calls } = ompShapedPi();
 		await factory(api);
 		const handlersFor = (event: string): Array<(e: unknown, ctx: unknown) => unknown> =>

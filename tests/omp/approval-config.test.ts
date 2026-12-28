@@ -7,8 +7,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
-import { loadConfig, saveConfig } from "../../src/config.js";
-import { __setHostForTests } from "../../src/omp/host.js";
+import { loadConfig, saveConfig } from "../../src/config.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
 
 let dir = "";
 let cfg = "";

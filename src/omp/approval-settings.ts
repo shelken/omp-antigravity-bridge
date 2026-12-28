@@ -10,10 +10,10 @@
 //
 // Run: npx vitest run tests/omp/approval-settings.test.ts
 
-import { detectPermissionGateExtensions, resolveGateMode } from "../approval-detect.js";
-import type { GateAskMode, GateMode } from "../config.js";
-import { OMP_APPROVAL_TOOL_NAME } from "./approval-tool.js";
-import { isOmpHost } from "./host.js";
+import { detectPermissionGateExtensions, resolveGateMode } from "../approval-detect.ts";
+import type { GateAskMode, GateMode } from "../config.ts";
+import { OMP_APPROVAL_TOOL_NAME } from "./approval-tool.ts";
+import { isOmpHost } from "./host.ts";
 
 export type OmpApprovalMode = "always-ask" | "always-ask-cached" | "write" | "yolo";
 export type OmpApprovalPolicy = "allow" | "deny" | "prompt";

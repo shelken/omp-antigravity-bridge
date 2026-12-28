@@ -16,7 +16,7 @@
 
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { acpMessageBytes } from "../../src/acp/message-budget.js";
+import { acpMessageBytes } from "../../src/acp/message-budget.ts";
 
 const FILLERS = {
 	prose: "The supply ledger lists bolt torque, cable lacing, and fan curves per rack. ",
@@ -82,7 +82,7 @@ async function main() {
 	if (!sizes.length || !fillers.length) throw new Error("no probe cases configured");
 	for (const name of fillers) if (!Object.hasOwn(FILLERS, name)) throw new Error(`unknown filler: ${name}`);
 	const model = process.env.AGY_PROBE_MODEL || "gemini-4-hydrogen-medium";
-	const { AcpDriver } = await import("../../src/acp/driver.js");
+	const { AcpDriver } = await import("../../src/acp/driver.ts");
 	const driver = new AcpDriver({ bin: process.env.AGY_BIN || "agy", binArgs: ["acp"], isolateHome: true, log: () => {} });
 	let exitCode = 0;
 	try {

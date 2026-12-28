@@ -1,7 +1,7 @@
 // OMP-specific bridge catalog selection. See OMP's getAllToolInfos():
 // source is "builtin" | "mcp" | "sdk" | "extension"; sourceInfo.path is the
 // registering file or a synthetic `<source:name>` placeholder.
-import { isOmpHost } from "./host.js";
+import { isOmpHost } from "./host.ts";
 
 export interface OmpCatalogTool {
 	name: string;

@@ -4,12 +4,12 @@
 // picked label. Upstream call sites reach these through one line each; the
 // browser hooks resolve undefined under pi, where the caller draws its overlay.
 
-import type { AgyArtifact } from "../artifacts.js";
-import type { ArtifactsBrowserAction } from "../artifacts-ui.js";
-import type { TasksBrowserAction } from "../tasks-ui.js";
-import type { ChoiceOption, DialogContext, DialogRow, SelectItem } from "./dialog-types.js";
-import { isOmpHost } from "./host.js";
-import { importLegacyDialogs } from "./legacy-ui.js";
+import type { AgyArtifact } from "../artifacts.ts";
+import type { ArtifactsBrowserAction } from "../artifacts-ui.ts";
+import type { TasksBrowserAction } from "../tasks-ui.ts";
+import type { ChoiceOption, DialogContext, DialogRow, SelectItem } from "./dialog-types.ts";
+import { isOmpHost } from "./host.ts";
+import { importLegacyDialogs } from "./legacy-ui.ts";
 
 interface SelectOption {
 	label: string;

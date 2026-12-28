@@ -5,8 +5,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createAssistantMessageEventStream, type Api, type AssistantMessage, type Model } from "@earendil-works/pi-ai";
-import { TurnDiffContext } from "../../../src/diff-render.js";
-import { consumeActivity, type BlockState, type NativeDisplayEvent } from "../../../src/provider.js";
+import { TurnDiffContext } from "../../../src/diff-render.ts";
+import { consumeActivity, type BlockState, type NativeDisplayEvent } from "../../../src/provider.ts";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-activity-probe-"));
 const file = path.join(dir, "note.txt");

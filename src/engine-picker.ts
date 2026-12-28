@@ -9,9 +9,9 @@
 // (dialogChoice): one decision statement, a closed option list, esc cancels.
 
 import type { ExtensionUIContext } from "@earendil-works/pi-coding-agent";
-import type { ChoiceOption, DialogContext, DialogRow } from "./omp/dialog-types.js";
-import { hostDialogChoice } from "./omp/pickers.js";
-import { isOmpHost } from "./omp/host.js";
+import type { ChoiceOption, DialogContext, DialogRow } from "./omp/dialog-types.ts";
+import { hostDialogChoice } from "./omp/pickers.ts";
+import { isOmpHost } from "./omp/host.ts";
 import fs from "node:fs";
 import path from "node:path";
 import { DEFAULT_ENGINE, type Engine } from "./config.ts";

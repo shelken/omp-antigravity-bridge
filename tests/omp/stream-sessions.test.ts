@@ -9,11 +9,11 @@ import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AssistantMessageEventStream } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import bridgeExtension from "../../extensions/index.js";
-import { TOKEN_HEADER } from "../../src/mcp-server.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { __resetRealmForTests, type BridgeStreamSimple } from "../../src/runtime.js";
-import { model, OMP_TOOLS, ompContext, ompDeveloper, ompToolResult, ompUser } from "./fixtures/omp-context.js";
+import bridgeExtension from "../../extensions/index.ts";
+import { TOKEN_HEADER } from "../../src/mcp-server.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { __resetRealmForTests, type BridgeStreamSimple } from "../../src/runtime.ts";
+import { model, OMP_TOOLS, ompContext, ompDeveloper, ompToolResult, ompUser } from "./fixtures/omp-context.ts";
 
 const FAKE_AGY = fileURLToPath(new URL("../helpers/fake-agy-stream.mjs", import.meta.url));
 

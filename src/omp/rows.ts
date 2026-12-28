@@ -4,8 +4,8 @@
 // without an ellipsis. The ANSI-aware wrap comes from the host's own TUI kit,
 // loaded once by loadTextWrap() when the factory starts (setupOmpHost).
 
-import { isOmpHost } from "./host.js";
-import { importLegacyPiTui } from "./legacy-ui.js";
+import { isOmpHost } from "./host.ts";
+import { importLegacyPiTui } from "./legacy-ui.ts";
 
 export interface RowsComponent {
 	render(width: number): string[];

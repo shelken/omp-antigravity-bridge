@@ -15,9 +15,9 @@
 
 import path from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { textRows, type RowsComponent } from "./rows.js";
-import type { AgyConfig } from "../config.js";
-import type { NativeSteps } from "./config.js";
+import { textRows, type RowsComponent } from "./rows.ts";
+import type { AgyConfig } from "../config.ts";
+import type { NativeSteps } from "./config.ts";
 import { POLL_TOOL_NAME, type NativeDisplayEvent } from "../provider.ts";
 import type { PollRunData } from "../poll-fold.ts";
 import { formatToolDuration, parseShellOutput, SHELL_PREVIEW_LINES } from "../shell-display.ts";
@@ -41,7 +41,7 @@ export interface CardTheme {
 
 export interface CardRenderOptions {
 	expanded: boolean;
-	keyHint?: (key: string, description: string) => string;
+	keyHint?: (key: "app.tools.expand", description: string) => string;
 }
 
 export type CardEntryRenderer = (entry: { data?: unknown }, options: CardRenderOptions, theme: CardTheme) => RowsComponent | undefined;

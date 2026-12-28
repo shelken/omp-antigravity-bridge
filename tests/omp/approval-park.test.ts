@@ -5,13 +5,13 @@
 
 import assert from "node:assert/strict";
 import { afterEach, test } from "vitest";
-import { GATE_MARKER } from "../../src/approval-gate.js";
-import { bridgedPiTools } from "../../src/bridge-catalog.js";
-import type { DriverActivity, TurnDriver } from "../../src/driver-types.js";
-import type { ApprovalDecision, ApprovalParkApi } from "../../src/mcp-server.js";
-import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { ToolRoundTrips } from "../../src/provider.js";
+import { GATE_MARKER } from "../../src/approval-gate.ts";
+import { bridgedPiTools } from "../../src/bridge-catalog.ts";
+import type { DriverActivity, TurnDriver } from "../../src/driver-types.ts";
+import type { ApprovalDecision, ApprovalParkApi } from "../../src/mcp-server.ts";
+import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { ToolRoundTrips } from "../../src/provider.ts";
 
 afterEach(() => __setHostForTests(undefined));
 

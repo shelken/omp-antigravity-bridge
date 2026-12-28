@@ -11,11 +11,11 @@ import {
 	compactionFingerprint,
 	createStreamSimple,
 	findLastCompactionIdx,
-} from "../../src/provider.js";
-import { SessionStore } from "../../src/sessions.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { contextTools } from "../../src/omp/context.js";
-import { ACP_MESSAGE_BUDGET_BYTES } from "../../src/acp/message-budget.js";
+} from "../../src/provider.ts";
+import { SessionStore } from "../../src/sessions.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { contextTools } from "../../src/omp/context.ts";
+import { ACP_MESSAGE_BUDGET_BYTES } from "../../src/acp/message-budget.ts";
 import {
 	FakeDriver,
 	OMP_SYSTEM_PROMPT,
@@ -26,7 +26,7 @@ import {
 	ompToolResult,
 	ompUser,
 	tmpStorePath,
-} from "./fixtures/omp-context.js";
+} from "./fixtures/omp-context.ts";
 
 beforeEach(() => __setHostForTests("omp"));
 afterEach(() => __setHostForTests(undefined));

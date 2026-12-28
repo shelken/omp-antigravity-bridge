@@ -10,7 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { CONFIG_DIR_NAME, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { skillsFromCommands, skillVisibility, type SkillCommandsHost, type SkillsFromCommandsOptions } from "./omp/skills.js";
+import { skillsFromCommands, skillVisibility, type SkillCommandsHost, type SkillsFromCommandsOptions } from "./omp/skills.ts";
 
 export const ACTIVATE_SKILL_TOOL_NAME = "activate_skill";
 

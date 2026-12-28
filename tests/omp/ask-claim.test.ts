@@ -8,6 +8,6 @@ const BRIDGE_FLAG = Symbol.for("pi-antigravity-bridge:active");
 test("importing the extension claims AskAntigravity before any factory runs", async () => {
 	Reflect.deleteProperty(globalThis, BRIDGE_FLAG);
 	vi.resetModules();
-	await import("../../extensions/index.js");
+	await import("../../extensions/index.ts");
 	expect(Reflect.get(globalThis, BRIDGE_FLAG)).toBe(true);
 });

@@ -4,7 +4,7 @@
 // Run: npm test
 
 import type { Message } from "@earendil-works/pi-ai";
-import type { DigestOptions, DigestResult } from "../provider.js";
+import type { DigestOptions, DigestResult } from "../provider.ts";
 
 /** Combined UTF-8 bytes of prompt and resource text, separate from the 3 MiB
  *  frame limit. agy 1.5.22 through 1.6.0 cut prose near 191,401 bytes.

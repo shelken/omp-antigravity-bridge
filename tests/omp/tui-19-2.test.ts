@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { registerAskAntigravityTool } from "../../src/ask-tool.js";
-import { showArtifactsBrowser } from "../../src/artifacts-ui.js";
-import type { AgyArtifact } from "../../src/artifacts.js";
-import { showTasksBrowser } from "../../src/tasks-ui.js";
-import type { AgyTask } from "../../src/tasks.js";
-import { __setHostForTests } from "../../src/omp/host.js";
+import { registerAskAntigravityTool } from "../../src/ask-tool.ts";
+import { showArtifactsBrowser } from "../../src/artifacts-ui.ts";
+import type { AgyArtifact } from "../../src/artifacts.ts";
+import { showTasksBrowser } from "../../src/tasks-ui.ts";
+import type { AgyTask } from "../../src/tasks.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
 import { ompSettingsMenu } from "../../src/omp/pickers.ts";
 import { loadTextWrap, textRows } from "../../src/omp/rows.ts";
 import { applySettingsChange, type PendingConfig } from "../../src/omp/settings.ts";

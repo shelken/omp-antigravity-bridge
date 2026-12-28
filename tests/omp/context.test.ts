@@ -13,10 +13,10 @@ import {
 	createStreamSimple,
 } from "../../src/provider.ts";
 import { PI_DEFAULT_TOOL_NAMES } from "../../src/builtin-tools.ts";
-import { projectHistory, serializeHistory } from "../../src/history-projection.js";
-import { SessionStore } from "../../src/sessions.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { OMP_DEFAULT_PROMPT_IDENTITY, OMP_SKILLS_INTRO, compactOmpUserMessageText, ompSystemPromptText } from "../../src/omp/context.js";
+import { projectHistory, serializeHistory } from "../../src/history-projection.ts";
+import { SessionStore } from "../../src/sessions.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { OMP_DEFAULT_PROMPT_IDENTITY, OMP_SKILLS_INTRO, compactOmpUserMessageText, ompSystemPromptText } from "../../src/omp/context.ts";
 import {
 	DIR_CONTEXT,
 	FakeDriver,
@@ -30,7 +30,7 @@ import {
 	ompDeveloper,
 	ompUser,
 	tmpStorePath,
-} from "./fixtures/omp-context.js";
+} from "./fixtures/omp-context.ts";
 
 beforeEach(() => __setHostForTests("omp"));
 afterEach(() => __setHostForTests(undefined));

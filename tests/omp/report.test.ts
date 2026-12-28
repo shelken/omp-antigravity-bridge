@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { showReport, type ReportContext } from "../../src/omp/report.js";
+import { showReport, type ReportContext } from "../../src/omp/report.ts";
 
 function ctx(hasUI: boolean, mode: string) {
 	const notified: Array<{ message: string; type: string | undefined }> = [];

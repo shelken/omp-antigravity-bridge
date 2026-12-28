@@ -5,14 +5,14 @@
 // files (provider.ts).
 // Run: npm test
 
-import type { StagedImageRef } from "../history-projection.js";
+import type { StagedImageRef } from "../history-projection.ts";
 import {
 	type PackedPromptFrame,
 	type PromptContextBlock,
 	type PromptImage,
 	packPromptFrame,
 	toFrameImages,
-} from "./frame-pack.js";
+} from "./frame-pack.ts";
 
 /** The digest's own line about the summary's images: it leads the summary, so
  *  a digest cut short of it cannot send the images either (see

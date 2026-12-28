@@ -9,15 +9,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import bridgeExtension from "../../extensions/index.js";
-import { logsDir } from "../../src/config.js";
-import { bridgeMcpConfigDir } from "../../src/mcp-server.js";
-import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { createOneshotProvider } from "../../src/omp/oneshot-driver.js";
-import { __resetRealmForTests, approvalHookScriptPath } from "../../src/runtime.js";
-import { SessionStore } from "../../src/sessions.js";
-import { model, ompContext, ompUser } from "./fixtures/omp-context.js";
+import bridgeExtension from "../../extensions/index.ts";
+import { logsDir } from "../../src/config.ts";
+import { bridgeMcpConfigDir } from "../../src/mcp-server.ts";
+import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { createOneshotProvider } from "../../src/omp/oneshot-driver.ts";
+import { __resetRealmForTests, approvalHookScriptPath } from "../../src/runtime.ts";
+import { SessionStore } from "../../src/sessions.ts";
+import { model, ompContext, ompUser } from "./fixtures/omp-context.ts";
 
 const FAKE_ACP_SERVER = fileURLToPath(new URL("../helpers/fake-acp-server.mjs", import.meta.url));
 

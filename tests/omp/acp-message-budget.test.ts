@@ -35,15 +35,15 @@ import {
 	type TranscriptContext,
 	type Usage,
 } from "@earendil-works/pi-ai";
-import { AcpHistorySync, MessageBudgetError } from "../../src/acp/history-sync.js";
-import { measurePromptFrame, OUTBOUND_FRAME_BUDGET_BYTES } from "../../src/acp/frame-pack.js";
-import { ACP_MESSAGE_BUDGET_BYTES } from "../../src/acp/message-budget.js";
-import { historyCheckpoint, projectHistory } from "../../src/history-projection.js";
-import { ToolRoundTrips, acpDigest, buildContextDigestResult, createStreamSimple, rotateSessionOnCompaction } from "../../src/provider.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { SessionStore, type AgySession } from "../../src/sessions.js";
-import type { StreamDriver, DriverTurnRequest } from "../../src/driver.js";
-import type { DriverActivity, TurnHandle, TurnOutcome } from "../../src/driver-types.js";
+import { AcpHistorySync, MessageBudgetError } from "../../src/acp/history-sync.ts";
+import { measurePromptFrame, OUTBOUND_FRAME_BUDGET_BYTES } from "../../src/acp/frame-pack.ts";
+import { ACP_MESSAGE_BUDGET_BYTES } from "../../src/acp/message-budget.ts";
+import { historyCheckpoint, projectHistory } from "../../src/history-projection.ts";
+import { ToolRoundTrips, acpDigest, buildContextDigestResult, createStreamSimple, rotateSessionOnCompaction } from "../../src/provider.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { SessionStore, type AgySession } from "../../src/sessions.ts";
+import type { StreamDriver, DriverTurnRequest } from "../../src/driver.ts";
+import type { DriverActivity, TurnHandle, TurnOutcome } from "../../src/driver-types.ts";
 
 // loadConfig() reads <agent dir>/antigravity-bridge/config.json: point it at an
 // empty temp dir so a developer's real config cannot leak into these tests.

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { Component } from "@earendil-works/pi-tui";
-import type { NativeDisplayEvent } from "../../src/provider.js";
-import type { PollRunData } from "../../src/poll-fold.js";
+import type { NativeDisplayEvent } from "../../src/provider.ts";
+import type { PollRunData } from "../../src/poll-fold.ts";
 import {
 	NATIVE_EVENT_CARD,
 	POLL_RUN_CARD,
@@ -17,8 +17,8 @@ import {
 	type CardMessage,
 	type CardMessageRenderer,
 	type CardTheme,
-} from "../../src/omp/cards.js";
-import { __setHostForTests } from "../../src/omp/host.js";
+} from "../../src/omp/cards.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
 
 // Colour names become visible tags so assertions can check styling.
 const theme: CardTheme = { fg: (color, text) => `<${color}>${text}</${color}>` };

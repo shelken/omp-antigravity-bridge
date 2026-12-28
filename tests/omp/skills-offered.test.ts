@@ -10,11 +10,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import bridgeExtension from "../../extensions/index.js";
-import { saveConfig } from "../../src/config.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { __resetRealmForTests, type BridgeStreamSimple } from "../../src/runtime.js";
-import { model, OMP_SYSTEM_PROMPT, OMP_TOOLS, ompContext, ompUser } from "./fixtures/omp-context.js";
+import bridgeExtension from "../../extensions/index.ts";
+import { saveConfig } from "../../src/config.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { __resetRealmForTests, type BridgeStreamSimple } from "../../src/runtime.ts";
+import { model, OMP_SYSTEM_PROMPT, OMP_TOOLS, ompContext, ompUser } from "./fixtures/omp-context.ts";
 
 const listener = vi.hoisted(() => ({ fails: false }));
 
