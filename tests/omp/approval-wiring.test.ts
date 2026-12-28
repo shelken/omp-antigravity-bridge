@@ -14,6 +14,7 @@ import { logsDir } from "../../src/config.ts";
 import { bridgeMcpConfigDir } from "../../src/mcp-server.ts";
 import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.ts";
 import { __setHostForTests } from "../../src/omp/host.ts";
+import { loadOmpSettingsLookup } from "../../src/omp/approval-settings.ts";
 import { createOneshotProvider } from "../../src/omp/oneshot-driver.ts";
 import { __resetRealmForTests, approvalHookScriptPath, bridgeRealm } from "../../src/runtime.ts";
 import { SessionStore } from "../../src/sessions.ts";
@@ -181,10 +182,65 @@ describe("approval-gate wiring", () => {
 			} finally {
 				await child.shutdown();
 			}
+
+			// A later in-process session resolving its gate to "off" must not delete
+			// the live realm's staged hooks.json or reset realm.approvalGateTools().
+			process.env.AGY_APPROVALS = "off";
+			const childOff = session("sub");
+			await childOff.start();
+			try {
+				expect(fs.existsSync(hooksPath)).toBe(true);
+				expect(bridgeRealm().approvalGateTools()).toBe("all");
+			} finally {
+				await childOff.shutdown();
+			}
 		} finally {
 			await main.shutdown();
 		}
 	}, 30_000);
+
+	it("OMP: AskAntigravity refuses fail-closed under auto + gateTools all + read deny when hooks are unstaged", async () => {
+		__setHostForTests("omp");
+		const values: Record<string, unknown> = {
+			"tools.approvalMode": "yolo",
+			"tools.approval": { read: "deny" },
+			"tools.restrictedFolders": [],
+		};
+		await loadOmpSettingsLookup(async () => ({
+			lookup: (id: string) => (id in values ? { get: () => values[id] } : undefined),
+		}));
+		process.env.AGY_APPROVALS = "auto";
+		process.env.AGY_APPROVALS_GATE_TOOLS = "all";
+		const { registerAskAntigravityTool } = await import("../../src/ask-tool.ts");
+		let execute:
+			| ((
+					id: string,
+					params: Record<string, unknown>,
+					signal?: AbortSignal,
+					onUpdate?: unknown,
+					ctx?: { model?: { provider?: string } },
+			  ) => Promise<{ content: Array<{ text: string }> }>)
+			| undefined;
+		const pi = {
+			pi: { settings: {} },
+			registerTool: (tool: { name: string; execute: typeof execute }) => {
+				if (tool.name === "AskAntigravity") execute = tool.execute;
+			},
+			registerCommand: () => {},
+			on: () => {},
+		};
+		await registerAskAntigravityTool(
+			pi as unknown as ExtensionAPI,
+			[],
+			() => {},
+			() => "MCP listener failed: EACCES",
+			() => "changes", // default realm coverage before staging succeeds
+		);
+		expect(execute).toBeDefined();
+		const res = await execute!("c1", { prompt: "hello" }, undefined, undefined, { model: { provider: "anthropic" } });
+		expect(res.content[0]?.text).toContain("approval gate is required");
+		expect(res.content[0]?.text).toContain("MCP listener failed: EACCES");
+	});
 
 	it("OMP: createOneshotProvider refuses turns fail-closed when gateUnavailable is set", async () => {
 		__setHostForTests("omp");

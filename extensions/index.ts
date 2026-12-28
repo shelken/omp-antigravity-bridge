@@ -1672,10 +1672,15 @@ export default async function (pi: ExtensionAPI): Promise<void> {
 					if (sweptLegacy > 0) fileLog.log("approval-workspace-swept", { swept: sweptLegacy }, "info");
 				}
 				if (mode === "off") {
-					// Gate off: drop this session's private hooks file.
-					const unstaged = removeGateHooks();
-					if (unstaged.wrote) fileLog.log("approval-unstaged", unstaged, "info");
-					realm.setApprovalGateTools("changes");
+					// Gate off: drop this session's private hooks file. Under OMP,
+					// a later in-process session (e.g. a subagent spawned after a
+					// mid-session config change) must not strip hooks staged for an
+					// earlier live session in the same realm.
+					if (!isOmpHost() || r.first) {
+						const unstaged = removeGateHooks();
+						if (unstaged.wrote) fileLog.log("approval-unstaged", unstaged, "info");
+						realm.setApprovalGateTools("changes");
+					}
 				} else if (isOmpHost()) {
 					// OMP (spec P8): the realm's hook script, staged once, and one
 					// approval tool instead of shadowed builtins (src/omp/approval-gate.ts).
