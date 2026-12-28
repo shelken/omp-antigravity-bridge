@@ -4,6 +4,12 @@ Changes this fork carries on top of upstream `@estebanforge/pi-antigravity-bridg
 
 ## Unreleased
 
+_No unreleased changes._
+
+## v1.24.5-omp.1 - 2026-12-28
+
+Upstream base: 1.24.5.
+
 - omp: render upstream ACP shell cards (command prompt, tail preview, exit note, duration, and background) in the shared card renderer for both OMP and pi (display)
 - omp: support `approvals.gateTools: "all"` in the OMP approval gate and `antigravity_native_approval` tool (`read` tier for native reads, argument preview for other native tools), and wire `gate-tools` and `acp-elicitation` toggles in the shared settings menu (approval gate, settings)
 - omp: adapt `/agy sessions` import to OMP's `newSession` and `SessionManager` API (`setSessionName` and post-`newSession` binding when `withSession` is absent) (sessions)
