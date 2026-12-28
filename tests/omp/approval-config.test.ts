@@ -7,8 +7,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, test } from "vitest";
-import { loadConfig, saveConfig } from "../../src/config.js";
-import { __setHostForTests } from "../../src/omp/host.js";
+import { loadConfig, saveConfig } from "../../src/config.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
 
 let dir = "";
 let cfg = "";
@@ -29,7 +29,7 @@ afterEach(() => {
 
 test("under OMP approvals.mode defaults to inherit; explicit file and env values win", () => {
 	__setHostForTests("omp");
-	assert.deepEqual(loadConfig(cfg).approvals, { gateMode: "auto", mode: "inherit" });
+	assert.deepEqual(loadConfig(cfg).approvals, { gateMode: "auto", mode: "inherit", gateTools: "changes" });
 	fs.writeFileSync(cfg, JSON.stringify({ approvals: { mode: "ask" } }));
 	assert.equal(loadConfig(cfg).approvals.mode, "ask");
 	fs.writeFileSync(cfg, JSON.stringify({ approvals: { mode: "bogus" } }));
@@ -52,12 +52,20 @@ test("saving under OMP never bakes ask over the inherit default", () => {
 	saveConfig({ mode: "accept-edits" }, cfg);
 	const raw: unknown = JSON.parse(fs.readFileSync(cfg, "utf8"));
 	assert.ok(typeof raw === "object" && raw !== null && "approvals" in raw);
-	assert.deepEqual(raw.approvals, { gateMode: "auto", mode: "inherit" });
+	assert.deepEqual(raw.approvals, { gateMode: "auto", mode: "inherit", gateTools: "changes" });
 	assert.equal(loadConfig(cfg).approvals.mode, "inherit");
 
 	fs.writeFileSync(cfg, JSON.stringify({ approvals: { gateMode: "shadow" } }));
 	saveConfig({ mode: "accept-edits" }, cfg);
 	const raw2: unknown = JSON.parse(fs.readFileSync(cfg, "utf8"));
 	assert.ok(typeof raw2 === "object" && raw2 !== null && "approvals" in raw2);
-	assert.deepEqual(raw2.approvals, { gateMode: "shadow", mode: "inherit" });
+	assert.deepEqual(raw2.approvals, { gateMode: "shadow", mode: "inherit", gateTools: "changes" });
+
+	// Partial approvals patches merge onto raw file values and never bake active env overrides.
+	process.env.AGY_APPROVALS = "dedicated";
+	process.env.AGY_APPROVALS_MODE = "deny";
+	saveConfig({ approvals: { gateTools: "all" } }, cfg);
+	const raw3: unknown = JSON.parse(fs.readFileSync(cfg, "utf8"));
+	assert.ok(typeof raw3 === "object" && raw3 !== null && "approvals" in raw3);
+	assert.deepEqual(raw3.approvals, { gateMode: "shadow", mode: "inherit", gateTools: "all" });
 });

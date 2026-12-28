@@ -13,7 +13,7 @@ import type {
 	TurnDriver,
 	TurnHandle,
 	TurnOutcome,
-} from "../../../src/driver-types.js";
+} from "../../../src/driver-types.ts";
 
 export const REPO_RULES = [
 	"<repo-rules>",

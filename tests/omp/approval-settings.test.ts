@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "vitest";
-import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.js";
+import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.ts";
 import {
 	acpPermissionPolicy,
 	effectiveGateMode,
@@ -14,8 +14,8 @@ import {
 	resolveOmpGateMode,
 	type OmpApprovalSettings,
 	type OmpSettingLookup,
-} from "../../src/omp/approval-settings.js";
-import { __setHostForTests } from "../../src/omp/host.js";
+} from "../../src/omp/approval-settings.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
 
 const scope = { kind: "omp-settings" };
 const ompPi = { pi: { settings: scope } };
@@ -101,6 +101,9 @@ test("gate wanted: any prompting mode, a prompt/deny policy on a gated tool, or 
 	assert.equal(ompGateWanted({ ...yolo, policies: { edit: "deny" } }), true);
 	assert.equal(ompGateWanted({ ...yolo, policies: { [OMP_APPROVAL_TOOL_NAME]: "deny" } }), true);
 	assert.equal(ompGateWanted({ ...yolo, policies: { bash: "allow", read: "deny" } }), false);
+	assert.equal(ompGateWanted({ ...yolo, policies: { bash: "allow", read: "deny" } }, "all"), true);
+	assert.equal(ompGateWanted({ ...yolo, policies: { bash: "allow", read: "prompt" } }, "all"), true);
+	assert.equal(ompGateWanted({ ...yolo, policies: { bash: "allow", read: "allow" } }, "all"), false);
 	assert.equal(ompGateWanted({ ...yolo, restrictedFolders: ["/secrets"] }), true);
 });
 
@@ -138,5 +141,7 @@ test("ACP permission policy: allow auto-answers, deny/ask open the dialog, inher
 	assert.equal(acpPermissionPolicy("inherit", read(yolo)), "auto");
 	assert.equal(acpPermissionPolicy("inherit", read({ ...yolo, approvalMode: "always-ask" })), "deny");
 	assert.equal(acpPermissionPolicy("inherit", read({ ...yolo, restrictedFolders: ["/x"] })), "deny");
+	assert.equal(acpPermissionPolicy("inherit", read({ ...yolo, policies: { read: "deny" } }), "changes"), "auto");
+	assert.equal(acpPermissionPolicy("inherit", read({ ...yolo, policies: { read: "deny" } }), "all"), "deny");
 	assert.equal(acpPermissionPolicy("inherit", read(undefined)), "deny");
 });

@@ -13,9 +13,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { normalizeAgyAgentName } from "./agents.js";
-import { writeJsonAtomic } from "./atomic-write.js";
-import { defaultGateAskMode, loadOmpAcp, saveOmpAcp, type OmpGateAskMode } from "./omp/config.js";
+import { normalizeAgyAgentName } from "./agents.ts";
+import { type CodemodeNativeRules, parseCodemodeNativeRules } from "./codemode-policy.ts";
+import { writeJsonAtomic } from "./atomic-write.ts";
+import { defaultGateAskMode, loadOmpAcp, saveOmpAcp, type OmpGateAskMode } from "./omp/config.ts";
 
 /** pi's agent dir (env override PI_CODING_AGENT_DIR, else ~/.pi/agent); every
  *  bridge-owned path derives from it so isolated or rebranded pi homes keep
@@ -66,10 +67,11 @@ export type UsageEstimate = "estimate" | "direct" | "off";
  *  "shadow" mode so that extension gates agy's native tool calls with zero
  *  configuration on its side.
  *
- *  "shadow" / "dedicated": force the gate on in that shape. "off": never
- *  gate, even when a permission extension is installed. NOTE: "dedicated"
- *  currently stages the same shadow tools as "shadow" (warn-logged remap);
- *  the explicit antigravity_approve variant is planned - see docs/TODO.md. */
+ *  "shadow" / "dedicated": force the gate on in that shape. "dedicated"
+ *  registers hidden agy_bash/agy_write/agy_edit tools that never replace
+ *  pi's builtins and never execute locally (third-party extensions matching
+ *  bash/write/edit do not gate them, so approvals.mode is the sole policy).
+ *  "off": never gate, even when a permission extension is installed. */
 export type GateMode = "auto" | "shadow" | "dedicated" | "off";
 
 /** Fallback decision when no extension blocked a gated call: "ask" uses
@@ -77,9 +79,17 @@ export type GateMode = "auto" | "shadow" | "dedicated" | "off";
  *  "deny" auto-rejects. */
 export type GateAskMode = "ask" | "allow" | "deny" | OmpGateAskMode;
 
+/** Which agy native tools the gate covers (issue #79).
+ *  "changes" (default): commands, writes, edits (GATED_AGY_TOOLS).
+ *  "all": every native tool call, including reads and unknown tools; the
+ *  bridge's own MCP tools stay excluded server-side. Opt-in: adds one round
+ *  trip per native call. */
+export type GateTools = "changes" | "all";
+
 export interface GateConfig {
 	gateMode: GateMode;
 	mode: GateAskMode;
+	gateTools: GateTools;
 }
 
 export interface AcpConfig {
@@ -112,6 +122,10 @@ export interface AcpConfig {
 	 *  sits in a gray area of the Antigravity Additional Terms §6 (README,
 	 *  Lean agent mode section). */
 	leanAgentOptIn: boolean;
+	/** Opt-in ACP form elicitation: advertise the client capability and answer
+	 *  agy's structured questions through pi dialogs. Default false. Env
+	 *  AGY_ACP_ELICITATION wins over the file. */
+	elicitation: boolean;
 }
 
 export interface AgyConfig {
@@ -189,7 +203,7 @@ export interface AgyConfig {
 	/** Which pi tools the MCP bridge exposes to agy: "none" (bridge off),
 	 *  "all" (every registered non-core-builtin tool incl. other Ask*
 	 *  delegations; pi 1.x builtin MCP/discovery tools ride the proxied pair on
-	 *  both engines, and ACP declares the seven default builtins directly;
+	 *  both engines, and ACP declares pi's core file and shell builtins (incl. powershell) directly;
 	 *  default - users expect the bridge working out of the box, and the
 	 *  "mcp" surface serves an empty catalog on installs without
 	 *  pi-mcp-adapter), "mcp" (pi-mcp-adapter tools, pi 1.x builtin MCP and
@@ -267,7 +281,25 @@ export interface AgyConfig {
 	 *  round-trip; this covers the rest. Default auto (off until a
 	 *  third-party permission extension is detected). See docs/TODO.md 2.5. */
 	approvals: GateConfig;
+	/** Routing preference for agy native file/shell tools under ACP +
+	 *  bridgeTools "codemode" (issue #86). "allow" (default): native tools
+	 *  behave as before. "deny": a session-scoped PreToolUse hook rejects the
+	 *  overlapping native tools (read_file, write_file, edit_file,
+	 *  run_command and legacy aliases) when the matching pi capability and
+	 *  codemode are active, telling the model to do the work through Pi
+	 *  codemode. It controls execution only (not tool visibility) and fails
+	 *  open on hook errors/timeouts: a routing preference, not a sandbox.
+	 *  Env AGY_CODEMODE_NATIVE_TOOLS wins over the file. */
+	codemodeNativeTools: CodemodeNativeTools;
+	/** Extra native tools the codemode routing policy denies (issue #88), as
+	 *  native tool name -> Pi tool name (denied only while that Pi tool is
+	 *  active) or true (always denied while the policy is active). Only used
+	 *  while codemodeNativeTools is "deny"; default {} (no change). */
+	codemodeNativeRules: CodemodeNativeRules;
 }
+
+/** See AgyConfig.codemodeNativeTools (issue #86). */
+export type CodemodeNativeTools = "allow" | "deny";
 
 export const DEFAULT_POLL_HANDOFF_AFTER = 3;
 export const MIN_POLL_HANDOFF_AFTER = 0;
@@ -300,13 +332,16 @@ const DEFAULTS: AgyConfig = {
 	systemPrompt: true,
 	turnTimeoutMin: 0, // placeholder: the real default is resolved per loadConfig call (defaultTurnTimeoutMin)
 	inactivityTimeoutMin: 5,
-	approvals: { gateMode: "auto", mode: "ask" },
+	approvals: { gateMode: "auto", mode: "ask", gateTools: "changes" },
+	codemodeNativeTools: "allow",
+	codemodeNativeRules: {},
 	acp: {
 		usageEstimate: "estimate",
 		sessionTimeoutMs: 20_000,
 		sessionRetryOnTimeout: false,
 		digestMaxChars: 24_000,
 		leanAgentOptIn: false,
+		elicitation: false,
 	},
 };
 
@@ -650,6 +685,45 @@ export function loadConfig(configFile: string = configPath()): AgyConfig {
 		askRaw === "allow" || askRaw === "deny" || askRaw === "ask"
 			? askRaw
 			: defaultGateAskMode();
+	// Unknown values fall back to "changes": a typo must never silently
+	// gate every native call. A present-but-unparseable value warns so the
+	// user does not believe reads are gated when they are not.
+	const gateToolsValue = process.env.AGY_APPROVALS_GATE_TOOLS ?? file.approvals?.gateTools;
+	const gateToolsRaw = String(gateToolsValue ?? DEFAULTS.approvals.gateTools).toLowerCase();
+	let gateTools: GateTools;
+	if (gateToolsRaw === "all" || gateToolsRaw === "changes") {
+		gateTools = gateToolsRaw;
+	} else {
+		gateTools = "changes";
+		if (gateToolsValue !== undefined) {
+			parseWarnings.push(
+				`approvals.gateTools: ${JSON.stringify(gateToolsValue)} is not "changes" or "all"; using default changes`,
+			);
+		}
+	}
+
+	// Issue #86: unknown values fall back to "allow" (never silently start
+	// rejecting native tools); a present-but-unparseable value warns.
+	const codemodeNativeRawValue = process.env.AGY_CODEMODE_NATIVE_TOOLS ?? file.codemodeNativeTools;
+	const codemodeNativeRaw = String(codemodeNativeRawValue ?? DEFAULTS.codemodeNativeTools).toLowerCase();
+	let codemodeNativeTools: CodemodeNativeTools;
+	if (codemodeNativeRaw === "allow" || codemodeNativeRaw === "deny") {
+		codemodeNativeTools = codemodeNativeRaw;
+	} else {
+		codemodeNativeTools = "allow";
+		if (codemodeNativeRawValue !== undefined) {
+			parseWarnings.push(
+				`codemodeNativeTools: ${JSON.stringify(codemodeNativeRawValue)} is not "allow" or "deny"; using default allow`,
+			);
+		}
+	}
+
+	// Issue #88: extra routing rules; invalid entries are dropped with a
+	// warning and never disable the base policy.
+	const codemodeNativeRules = parseCodemodeNativeRules(file.codemodeNativeRules, (message) => parseWarnings.push(message));
+	if (Object.keys(codemodeNativeRules).length > 0 && codemodeNativeTools !== "deny") {
+		parseWarnings.push('codemodeNativeRules: ignored while codemodeNativeTools is not "deny"');
+	}
 
 	const fileAcp = (typeof file.acp === "object" && file.acp !== null ? file.acp : {}) as Partial<AcpConfig>;
 	// Unknown values fall back to "estimate" (same narrow-parse pattern as
@@ -692,7 +766,15 @@ export function loadConfig(configFile: string = configPath()): AgyConfig {
 	if (parseBoolishLiteral(process.env.AGY_ACP_LEAN_AGENT) === true) {
 		parseWarnings.push("AGY_ACP_LEAN_AGENT is retired and ignored; unset it, or set AGY_ACP_LEAN_AGENT_OPT_IN to enable lean");
 	}
-	const acp: AcpConfig = { usageEstimate, sessionTimeoutMs, sessionRetryOnTimeout, digestMaxChars, leanAgentOptIn };
+	const envElicitation = process.env.AGY_ACP_ELICITATION;
+	const elicitation =
+		envElicitation === undefined
+			? parseBoolish(fileAcp.elicitation, "acp.elicitation", DEFAULTS.acp.elicitation, parseWarnings)
+			: (parseBoolishLiteral(envElicitation) ?? (() => {
+				parseWarnings.push(`AGY_ACP_ELICITATION: ${JSON.stringify(envElicitation)} is not a recognized boolean (true/false, on/off, 1/0); using default ${DEFAULTS.acp.elicitation}`);
+				return DEFAULTS.acp.elicitation;
+			})());
+	const acp: AcpConfig = { usageEstimate, sessionTimeoutMs, sessionRetryOnTimeout, digestMaxChars, leanAgentOptIn, elicitation };
 	Object.assign(acp, loadOmpAcp(fileAcp));
 
 	// Custom agent for stream-json turns (--agent). Env wins over the file
@@ -723,7 +805,9 @@ export function loadConfig(configFile: string = configPath()): AgyConfig {
 		turnTimeoutMin,
 		inactivityTimeoutMin,
 		agent,
-		approvals: { gateMode, mode: gateAskMode },
+		approvals: { gateMode, mode: gateAskMode, gateTools },
+		codemodeNativeTools,
+		codemodeNativeRules,
 		patchCleanupNotified: file.patchCleanupNotified === true,
 		streamJsonAcknowledged: file.streamJsonAcknowledged === true,
 		parseWarnings: parseWarnings.length > 0 ? parseWarnings : undefined,
@@ -744,7 +828,10 @@ function narrowEngine(raw: string): Engine {
  *  disk on any unrelated save, outliving the env var). Nested objects are
  *  re-normalized to their known keys: a raw passthrough would resurrect
  *  legacy keys (acp.permissions) that loadConfig normalization drops. */
-export type ConfigPatch = Partial<Omit<AgyConfig, "acp" | "parseWarnings">> & { acp?: Partial<AcpConfig> };
+export type ConfigPatch = Partial<Omit<AgyConfig, "acp" | "approvals" | "parseWarnings">> & {
+	acp?: Partial<AcpConfig>;
+	approvals?: Partial<GateConfig>;
+};
 
 export function saveConfig(patch: ConfigPatch, configFile: string = configPath()): AgyConfig {
 	const file = readConfigFile(configFile);
@@ -760,7 +847,7 @@ export function saveConfig(patch: ConfigPatch, configFile: string = configPath()
 	// save, switching an existing install to ACP on the next start.
 	const persistedEngine = patch.engine ?? file.engine
 		?? (fs.existsSync(configFile) ? "stream-json" : DEFAULT_ENGINE);
-	const { acp: patchAcp, ...restPatch } = patch;
+	const { acp: patchAcp, approvals: patchApprovals, ...restPatch } = patch;
 	const mergedAcp: AcpConfig = {
 		usageEstimate: patchAcp?.usageEstimate ?? fileAcp.usageEstimate ?? DEFAULTS.acp.usageEstimate,
 		sessionTimeoutMs: parseSessionTimeoutMs(
@@ -781,6 +868,10 @@ export function saveConfig(patch: ConfigPatch, configFile: string = configPath()
 			patchAcp?.leanAgentOptIn
 				?? parseBoolishLiteral(fileAcp.leanAgentOptIn)
 				?? DEFAULTS.acp.leanAgentOptIn,
+		elicitation:
+			patchAcp?.elicitation
+				?? parseBoolishLiteral(fileAcp.elicitation)
+				?? DEFAULTS.acp.elicitation,
 	};
 	Object.assign(mergedAcp, saveOmpAcp(patchAcp, fileAcp));
 	// The DEFAULTS 0 is a load-time placeholder (defaultTurnTimeoutMin resolves
@@ -793,14 +884,15 @@ export function saveConfig(patch: ConfigPatch, configFile: string = configPath()
 	const next: Omit<AgyConfig, "turnTimeoutMin"> & Partial<Pick<AgyConfig, "turnTimeoutMin">> = {
 		...defaultsOnDisk,
 		...file,
-		// Always normalized: the bare DEFAULTS spread would otherwise persist
-		// mode "ask" under OMP on any unrelated save, overriding inherit.
-		// Under pi this writes exactly what the DEFAULTS spread wrote.
-		approvals: {
-			gateMode: fileApprovals.gateMode ?? DEFAULTS.approvals.gateMode,
-			mode: fileApprovals.mode ?? defaultGateAskMode(),
-		},
 		...restPatch,
+		// Always normalized from raw file + partial patch so env overrides
+		// (AGY_APPROVALS / AGY_APPROVALS_MODE) are never baked into config.json
+		// and unrelated saves under OMP never overwrite the inherit default.
+		approvals: {
+			gateMode: patchApprovals?.gateMode ?? fileApprovals.gateMode ?? DEFAULTS.approvals.gateMode,
+			mode: patchApprovals?.mode ?? fileApprovals.mode ?? defaultGateAskMode(),
+			gateTools: patchApprovals?.gateTools ?? fileApprovals.gateTools ?? DEFAULTS.approvals.gateTools,
+		},
 		acp: mergedAcp,
 		engine: narrowEngine(String(persistedEngine).toLowerCase()),
 		// Computed per load; a raw file spread must never persist it.

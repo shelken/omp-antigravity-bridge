@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { loadConfig, removeLegacyAcpBin, saveConfig } from "../src/config.js";
+import { loadConfig, removeLegacyAcpBin, saveConfig } from "../src/config.ts";
 
 function tmpConfig(): string {
 	return path.join(fs.mkdtempSync(path.join(os.tmpdir(), "agy-acp-cfg-")), "config.json");
@@ -33,10 +33,11 @@ test("engine defaults to acp (stream-json is the fallback)", () => {
 	try {
 		const c = loadConfig(p);
 		assert.equal(c.engine, "acp");
-		assert.deepEqual(Object.keys(c.acp), ["usageEstimate", "sessionTimeoutMs", "sessionRetryOnTimeout", "digestMaxChars", "leanAgentOptIn"]);
+		assert.deepEqual(Object.keys(c.acp), ["usageEstimate", "sessionTimeoutMs", "sessionRetryOnTimeout", "digestMaxChars", "leanAgentOptIn", "elicitation"]);
 		assert.equal(c.acp.sessionTimeoutMs, 20_000);
 		assert.equal(c.acp.sessionRetryOnTimeout, false);
 		assert.equal(c.acp.digestMaxChars, 24_000);
+		assert.equal(c.acp.elicitation, false);
 	} finally {
 		rm(p);
 	}
@@ -201,6 +202,29 @@ test("removeLegacyAcpBin writes through a symlinked config instead of replacing 
 		assert.equal(removeLegacyAcpBin(link), false);
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("acp.elicitation defaults off, round-trips, and accepts AGY_ACP_ELICITATION", () => {
+	const p = tmpConfig();
+	const prev = process.env.AGY_ACP_ELICITATION;
+	try {
+		delete process.env.AGY_ACP_ELICITATION;
+		assert.equal(loadConfig(p).acp.elicitation, false);
+		saveConfig({ acp: { elicitation: true } }, p);
+		assert.equal(loadConfig(p).acp.elicitation, true);
+		process.env.AGY_ACP_ELICITATION = "0";
+		assert.equal(loadConfig(p).acp.elicitation, false);
+		process.env.AGY_ACP_ELICITATION = "on";
+		assert.equal(loadConfig(p).acp.elicitation, true);
+		process.env.AGY_ACP_ELICITATION = "junk";
+		const c = loadConfig(p);
+		assert.equal(c.acp.elicitation, false);
+		assert.ok(c.parseWarnings?.some((w) => w.includes("AGY_ACP_ELICITATION")));
+	} finally {
+		if (prev === undefined) delete process.env.AGY_ACP_ELICITATION;
+		else process.env.AGY_ACP_ELICITATION = prev;
+		rm(p);
 	}
 });
 

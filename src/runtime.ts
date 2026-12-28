@@ -26,12 +26,14 @@ import {
 	type SimpleStreamOptions,
 	type TranscriptContext,
 } from "@earendil-works/pi-ai";
-import { logsDir } from "./config.js";
-import { unregisterBridgeServer } from "./mcp-registration.js";
-import { startMcpServer, type McpBridgeDeps, type McpServerHandle, type McpStartResult } from "./mcp-server.js";
-import { SessionStore, type AgySession } from "./sessions.js";
-import { isEphemeralCall } from "./omp/oneshot.js";
-import { pidTag, type SessionKind } from "./omp/runtime.js";
+import { logsDir } from "./config.ts";
+import type { CodemodePolicyState } from "./codemode-policy.ts";
+import { removeRoutingHookScripts } from "./approval-hook.ts";
+import { unregisterBridgeServer } from "./mcp-registration.ts";
+import { startMcpServer, type McpBridgeDeps, type McpServerHandle, type McpStartResult } from "./mcp-server.ts";
+import { SessionStore, type AgySession } from "./sessions.ts";
+import { isEphemeralCall } from "./omp/oneshot.ts";
+import { pidTag, type SessionKind } from "./omp/runtime.ts";
 
 const REALM_KEY = Symbol.for("pi-antigravity-bridge.runtime");
 const REALM_BRAND = Symbol.for("pi-antigravity-bridge.realm.brand");
@@ -121,13 +123,23 @@ export interface BridgeRealm {
 	clearForkFor(previousSessionFile: string): void;
 	/** Drop all stashed forks (e.g. any non-`fork` `session_start`). */
 	clearForks(): void;
+	/** Tool coverage latched when this process last staged the gate hooks.
+	 *  The approval server and AskAntigravity read this, not live config: a
+	 *  mid-session gateTools change must not drift from the staged matcher. */
+	setApprovalGateTools(gateTools: "changes" | "all"): void;
+	approvalGateTools(): "changes" | "all";
+	/** Codemode native-tool routing policy latched for this session (issue
+	 *  #86); null when inactive. The approval server short-circuits covered
+	 *  tools with this instead of parking them. */
+	setCodemodeNativePolicy(state: CodemodePolicyState | null): void;
+	codemodeNativePolicy(): CodemodePolicyState | null;
 }
 
 interface Member {
 	port: SessionPort;
 	bridge?: McpBridgeDeps;
 	log?: (event: string, data?: unknown) => void;
-	route?: { token: string; remove(): void };
+	route?: { token: string; remove(): void; toolsListed(): number };
 }
 
 const NO_TURN = "no active antigravity turn; the pi tool bridge only works while an antigravity model is streaming";
@@ -143,6 +155,24 @@ class Realm implements BridgeRealm {
 	#starting: Promise<McpStartResult> | null = null;
 	#server: McpServerHandle | null = null;
 	#closing: Promise<void> = Promise.resolve();
+	#approvalGateTools: "changes" | "all" = "changes";
+	#codemodeNativePolicy: CodemodePolicyState | null = null;
+
+	setApprovalGateTools(gateTools: "changes" | "all"): void {
+		this.#approvalGateTools = gateTools;
+	}
+
+	approvalGateTools(): "changes" | "all" {
+		return this.#approvalGateTools;
+	}
+
+	setCodemodeNativePolicy(state: CodemodePolicyState | null): void {
+		this.#codemodeNativePolicy = state;
+	}
+
+	codemodeNativePolicy(): CodemodePolicyState | null {
+		return this.#codemodeNativePolicy;
+	}
 
 	get store(): SessionStore {
 		this.#store ??= new SessionStore();
@@ -252,7 +282,12 @@ class Realm implements BridgeRealm {
 		member.log = log;
 		const first = this.#starting === null;
 		const starting = (this.#starting ??= this.#closing.then(() =>
-			startMcpServer(this.#router, { log: (event, data) => this.#log(event, data), addDirConfig: false }),
+			startMcpServer(this.#router, {
+				log: (event, data) => this.#log(event, data),
+				addDirConfig: false,
+				approvalGateTools: () => this.#approvalGateTools,
+				codemodeNativePolicy: () => this.#codemodeNativePolicy,
+			}),
 		));
 		let started: McpStartResult;
 		try {
@@ -281,6 +316,7 @@ class Realm implements BridgeRealm {
 				token: route.token,
 				realmToken: server.token,
 				approvals: server.approvals,
+				toolsListed: () => route.toolsListed(),
 				close: async () => route.remove(),
 			},
 		};
@@ -295,6 +331,7 @@ class Realm implements BridgeRealm {
 			const started = await starting;
 			await started.handle?.close();
 			fs.rmSync(approvalHookScriptPath(), { force: true });
+			removeRoutingHookScripts();
 			unregisterBridgeServer(process.pid);
 		})().catch(() => {
 			/* best effort */
@@ -345,7 +382,7 @@ class Realm implements BridgeRealm {
 		const open = [...this.#members].filter((m) => m.bridge && m.port.hasActiveTurn());
 		return open.length > 1
 			? `approval gate: ${SEVERAL_TURNS}`
-			: "approval gate: no antigravity turn is streaming, so this delegated run's mutating tool call cannot reach a pi-side approval and is denied; run the mutating step inside an antigravity turn, or set approvals.gateMode off";
+			: "approval gate: no antigravity turn is streaming, so this delegated run's tool call cannot reach a pi-side approval and is denied; run the work inside an antigravity turn, or set approvals.gateMode off";
 	}
 
 	#log(event: string, data?: unknown): void {

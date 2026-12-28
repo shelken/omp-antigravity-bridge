@@ -6,7 +6,7 @@
 // steer that "supersedes the current plan".
 // Run: npm test
 
-import { isOmpHost } from "./host.js";
+import { isOmpHost } from "./host.ts";
 
 // OMP 19.5/19.6 templates (prompts/system/irc-incoming.md and
 // prompts/steering/parent-irc.md).

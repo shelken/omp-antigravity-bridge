@@ -2,8 +2,8 @@
 // (src/acp/staged-paths.ts) reads path-like keys only; OMP's `edit` names its
 // files in `[PATH#TAG]` header lines inside `input`, whose other lines are
 // file content.
-import { canonicalStagedHomePaths } from "../acp/staged-paths.js";
-import { isOmpHost } from "./host.js";
+import { canonicalStagedHomePaths } from "../acp/staged-paths.ts";
+import { isOmpHost } from "./host.ts";
 
 const EDIT_HEADER_LINE = /^\[[^\]\r\n]+\][ \t]*$/gm;
 

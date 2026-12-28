@@ -8,12 +8,12 @@
 // Run: npm test
 
 import type { Message } from "@earendil-works/pi-ai";
-import type { PromptImage } from "../acp/frame-pack.js";
-import { ACP_DIGEST_UNCAPPED } from "../acp/message-budget.js";
-import { isOmpHost } from "./host.js";
-import { imageBlocks, summaryPagesNote, summaryPagesWithheldNote } from "../acp/summary-images.js";
-import type { AgySession, SessionStore } from "../sessions.js";
-import { isOmpSnapcompactSummary } from "./context.js";
+import type { PromptImage } from "../acp/frame-pack.ts";
+import { ACP_DIGEST_UNCAPPED } from "../acp/message-budget.ts";
+import { isOmpHost } from "./host.ts";
+import { imageBlocks, summaryPagesNote, summaryPagesWithheldNote } from "../acp/summary-images.ts";
+import type { AgySession, SessionStore } from "../sessions.ts";
+import { isOmpSnapcompactSummary } from "./context.ts";
 
 /** ACP digest cap for a fresh conversation behind a compaction: uncapped (the
  *  room left in the message bounds it). Undefined for every other call, and

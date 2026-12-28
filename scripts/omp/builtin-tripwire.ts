@@ -10,7 +10,7 @@
 // It is not part of the published package ("files" ships extensions/ and src/).
 import fs from "node:fs";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { unclassifiedOmpBuiltins } from "../../src/omp/tool-catalog.js";
+import { unclassifiedOmpBuiltins } from "../../src/omp/tool-catalog.ts";
 
 export default function builtinTripwire(pi: ExtensionAPI): void {
 	pi.on("session_start", () => {

@@ -14,9 +14,9 @@
 // no visible skills; a custom prompt carries no such signal, so it keeps all.
 
 import path from "node:path";
-import type { SkillLite } from "../skills.js";
-import { OMP_DEFAULT_PROMPT_IDENTITY } from "./context.js";
-import { isOmpHost } from "./host.js";
+import type { SkillLite } from "../skills.ts";
+import { OMP_DEFAULT_PROMPT_IDENTITY } from "./context.ts";
+import { isOmpHost } from "./host.ts";
 
 const SKILL_COMMAND_PREFIX = "skill:";
 

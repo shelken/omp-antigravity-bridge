@@ -32,5 +32,8 @@ export function warnToastText(event: string, data?: unknown): string | null {
 	if (event === "sync-budget-fallback") {
 		return "Session history and its attachments no longer fit one Antigravity turn; using the digest handoff until the session is compacted";
 	}
+	if (event === "codemode-policy-staging-failed") {
+		return `Codemode native-tool policy could not be staged: ${String(d.error ?? "unknown error")}`;
+	}
 	return `Antigravity warning: ${event}`;
 }

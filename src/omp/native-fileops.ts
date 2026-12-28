@@ -14,17 +14,17 @@
 // Under pi both helpers degrade to upstream's exact behavior.
 
 import type { FileOperations, SessionEntry } from "@earendil-works/pi-coding-agent";
-import { collectNativeFileOps } from "../native-fileops.js";
-import type { NativeDisplayEvent } from "../provider.js";
+import { collectNativeFileOps } from "../native-fileops.ts";
+import type { NativeDisplayEvent } from "../provider.ts";
 import {
 	NATIVE_EVENT_CARD,
 	emitDisplayCard,
 	nativeEventSummary,
 	nativeStepTrace,
 	type CardHost,
-} from "./cards.js";
-import type { NativeSteps } from "./config.js";
-import { isOmpHost } from "./host.js";
+} from "./cards.ts";
+import type { NativeSteps } from "./config.ts";
+import { isOmpHost } from "./host.ts";
 
 function isInternalBrainPath(filePath: string): boolean {
 	const normalized = filePath.replace(/\\/g, "/");

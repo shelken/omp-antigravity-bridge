@@ -9,15 +9,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import bridgeExtension from "../../extensions/index.js";
-import { logsDir } from "../../src/config.js";
-import { bridgeMcpConfigDir } from "../../src/mcp-server.js";
-import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { createOneshotProvider } from "../../src/omp/oneshot-driver.js";
-import { __resetRealmForTests, approvalHookScriptPath } from "../../src/runtime.js";
-import { SessionStore } from "../../src/sessions.js";
-import { model, ompContext, ompUser } from "./fixtures/omp-context.js";
+import bridgeExtension from "../../extensions/index.ts";
+import { logsDir } from "../../src/config.ts";
+import { bridgeMcpConfigDir } from "../../src/mcp-server.ts";
+import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { loadOmpSettingsLookup } from "../../src/omp/approval-settings.ts";
+import { createOneshotProvider } from "../../src/omp/oneshot-driver.ts";
+import { __resetRealmForTests, approvalHookScriptPath, bridgeRealm } from "../../src/runtime.ts";
+import { SessionStore } from "../../src/sessions.ts";
+import { model, ompContext, ompUser } from "./fixtures/omp-context.ts";
 
 const FAKE_ACP_SERVER = fileURLToPath(new URL("../helpers/fake-acp-server.mjs", import.meta.url));
 
@@ -66,7 +67,7 @@ function session(kind?: "main" | "sub") {
 }
 
 let tmp: string;
-const ENV_KEYS = ["HOME", "PI_CODING_AGENT_DIR", "AGY_BIN", "AGY_ENGINE", "AGY_APPROVALS", "ACP_FAKE_SCENARIO"] as const;
+const ENV_KEYS = ["HOME", "PI_CODING_AGENT_DIR", "AGY_BIN", "AGY_ENGINE", "AGY_APPROVALS", "AGY_APPROVALS_GATE_TOOLS", "ACP_FAKE_SCENARIO"] as const;
 const savedEnv = new Map<string, string | undefined>(ENV_KEYS.map((key) => [key, process.env[key]]));
 
 beforeEach(() => {
@@ -154,6 +155,95 @@ describe("approval-gate wiring", () => {
 			await first.shutdown();
 		}
 	}, 30_000);
+
+	it("OMP: approvals.gateTools all stages the catch-all PreToolUse matcher", async () => {
+		__setHostForTests("omp");
+		process.env.AGY_APPROVALS = "shadow";
+		process.env.AGY_APPROVALS_GATE_TOOLS = "all";
+		const main = session("main");
+		await main.start();
+		try {
+			const hooksPath = path.join(bridgeMcpConfigDir(), ".agents", "hooks.json");
+			const hooks = JSON.parse(fs.readFileSync(hooksPath, "utf8")) as Record<
+				string,
+				{ PreToolUse?: Array<{ matcher?: string }> }
+			>;
+			const matchers = Object.values(hooks).flatMap((group) => (group.PreToolUse ?? []).map((entry) => entry.matcher));
+			expect(matchers).toContain(".*");
+			expect(bridgeRealm().approvalGateTools()).toBe("all");
+
+			// A later in-process session seeing a mid-session config flip must not
+			// overwrite the realm's latched gateTools while hooks.json stays staged.
+			process.env.AGY_APPROVALS_GATE_TOOLS = "changes";
+			const child = session("sub");
+			await child.start();
+			try {
+				expect(bridgeRealm().approvalGateTools()).toBe("all");
+			} finally {
+				await child.shutdown();
+			}
+
+			// A later in-process session resolving its gate to "off" must not delete
+			// the live realm's staged hooks.json or reset realm.approvalGateTools(),
+			// AND must inherit the active realm gate (registering the approval tool)
+			// so its ACP connection's hook tickets do not stall unwired.
+			process.env.AGY_APPROVALS = "off";
+			const childOff = session("sub");
+			await childOff.start();
+			try {
+				expect(fs.existsSync(hooksPath)).toBe(true);
+				expect(bridgeRealm().approvalGateTools()).toBe("all");
+				expect(childOff.approvalTools()).toEqual([OMP_APPROVAL_TOOL_NAME]);
+			} finally {
+				await childOff.shutdown();
+			}
+		} finally {
+			await main.shutdown();
+		}
+	}, 30_000);
+
+	it("OMP: AskAntigravity refuses fail-closed under auto + gateTools all + read deny when hooks are unstaged", async () => {
+		__setHostForTests("omp");
+		const values: Record<string, unknown> = {
+			"tools.approvalMode": "yolo",
+			"tools.approval": { read: "deny" },
+			"tools.restrictedFolders": [],
+		};
+		await loadOmpSettingsLookup(async () => ({
+			lookup: (id: string) => (id in values ? { get: () => values[id] } : undefined),
+		}));
+		process.env.AGY_APPROVALS = "auto";
+		process.env.AGY_APPROVALS_GATE_TOOLS = "all";
+		const { registerAskAntigravityTool } = await import("../../src/ask-tool.ts");
+		let execute:
+			| ((
+					id: string,
+					params: Record<string, unknown>,
+					signal?: AbortSignal,
+					onUpdate?: unknown,
+					ctx?: { model?: { provider?: string } },
+			  ) => Promise<{ content: Array<{ text: string }> }>)
+			| undefined;
+		const pi = {
+			pi: { settings: {} },
+			registerTool: (tool: { name: string; execute: typeof execute }) => {
+				if (tool.name === "AskAntigravity") execute = tool.execute;
+			},
+			registerCommand: () => {},
+			on: () => {},
+		};
+		await registerAskAntigravityTool(
+			pi as unknown as ExtensionAPI,
+			[],
+			() => {},
+			() => "MCP listener failed: EACCES",
+			() => "changes", // default realm coverage before staging succeeds
+		);
+		expect(execute).toBeDefined();
+		const res = await execute!("c1", { prompt: "hello" }, undefined, undefined, { model: { provider: "anthropic" } });
+		expect(res.content[0]?.text).toContain("approval gate is required");
+		expect(res.content[0]?.text).toContain("MCP listener failed: EACCES");
+	});
 
 	it("OMP: createOneshotProvider refuses turns fail-closed when gateUnavailable is set", async () => {
 		__setHostForTests("omp");

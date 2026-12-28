@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { agyHomeStagingDir } from "./home.js";
+import { agyHomeStagingDir } from "./home.ts";
 
 const SEP = String.raw`[\\/]`;
 const PATH_CHAR = String.raw`[^\\/\s"'\`<>]`;

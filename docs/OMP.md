@@ -2,7 +2,7 @@
 
 This fork runs the Antigravity bridge inside [OMP (oh-my-pi)](https://github.com/can1357/oh-my-pi). Features match upstream; the differences below come from how OMP differs from pi. Install and usage: [README](../README.md).
 
-Tested with OMP 19.8.9 and agy 1.6.2.
+Tested with OMP 19.8.15 and agy 1.6.4.
 
 Security guarantees the fork adds or changes under OMP, each tied to a regression test, are listed in [OMP-security-guarantees.md](OMP-security-guarantees.md), an addendum to upstream's [security-guarantees.md](security-guarantees.md).
 
@@ -14,13 +14,13 @@ Settings, logs and session bindings live under OMP's directories: `~/.omp/agent/
 
 Upstream gates agy's native commands and file writes by temporarily replacing pi's `bash`, `write` and `edit` tools. Under OMP the bridge leaves OMP's own tools alone and registers one extra tool, `antigravity_native_approval`, that OMP's approval system decides on:
 
-- agy's `run_command` is treated as a command (OMP's `exec` tier); file creation and edits as writes.
+- agy's `run_command` is treated as a command (OMP's `exec` tier); file creation and edits as writes. With `approvals.gateTools: "all"`, native file reads (`read_file`, `view_file`) use OMP's `read` tier and mirror `tools.approval.read`, while other native tools use the `write` tier and show their arguments in the prompt.
 - OMP's prompt shows what agy wants to do: the command, or the file and a short diff.
 - `always-ask-cached` grants and `tools.restrictedFolders` apply to agy's writes.
 - Your `tools.approval` policies for `bash`, `write` and `edit` apply to the matching agy action (`run_command`, file creation, edits) under `approvals.mode: inherit`, unless you set a policy for `antigravity_native_approval` itself, which wins.
 - agy's own permission requests follow the gate. While the gate is on, `skipPermissions` no longer auto-allows them: `approvals.mode: allow` allows, `deny` denies, and `ask` opens the ACP permission dialog (headless runs deny). `inherit` allows them only when OMP itself would not gate (yolo mode, no restrictive policy, no restricted folder) and otherwise opens the dialog. When agy asks for an action OMP already prompted for, you may be asked twice.
 
-`approvals.mode` (or `AGY_APPROVALS_MODE`) accepts `inherit`, the default under OMP: OMP's approval mode decides. `allow` and `deny` still force a decision (they do not consult your `tools.approval` policies), except that a file in a `tools.restrictedFolders` folder still prompts under `allow`, because OMP's restricted-folder check overrides a tool's `allow`. With `approvals.gateMode: auto` (the default) the gate turns on when OMP's approval mode is anything other than `yolo`, when `tools.restrictedFolders` is set, or when `tools.approval` sets `bash`, `write`, `edit` or `antigravity_native_approval` to `prompt` or `deny`.
+`approvals.mode` (or `AGY_APPROVALS_MODE`) accepts `inherit`, the default under OMP: OMP's approval mode decides. `allow` and `deny` still force a decision (they do not consult your `tools.approval` policies), except that a file in a `tools.restrictedFolders` folder still prompts under `allow`, because OMP's restricted-folder check overrides a tool's `allow`. With `approvals.gateMode: auto` (the default) the gate turns on when OMP's approval mode is anything other than `yolo`, when `tools.restrictedFolders` is set, or when `tools.approval` sets `bash`, `write`, `edit`, `antigravity_native_approval` (or `read`, when `approvals.gateTools: "all"`) to `prompt` or `deny`.
 
 Whether the gate is on is decided when a session starts; after changing OMP's approval mode, start a new session for the gate to follow it.
 
@@ -75,7 +75,7 @@ A request that disables tools (`toolChoice: "none"`, as OMP's `/handoff` sends) 
 
 OMP shows an Antigravity reply as one message, and anything an extension adds while that message is streaming waits until it ends. Cards for agy's native tool steps (ACP engine) and bridge poll runs would therefore all appear below the finished reply. Under OMP the bridge writes each step into the reply's thinking instead: a `✓`/`✗` line with the tool name and its file or command, plus the diff for an edit, in the order the steps ran, so the reply's text stays directly above the input. Hide thinking and the steps are hidden too. A poll run shows only in the footer while it lasts; the polled tool's result arrives as a normal OMP tool card.
 
-`/agy steps cards` (or `acp.nativeSteps: "cards"`, `AGY_NATIVE_STEPS=cards`) brings back the separate cards, drawn below the reply. Cards from either setting, and from earlier sessions, are kept out of the model's context and redrawn on resume.
+`/agy steps cards` (or `acp.nativeSteps: "cards"`, `AGY_NATIVE_STEPS=cards`) brings back the separate cards, drawn below the reply (including shell cards with output tails, exit codes and durations for `run_command`). Cards from either setting, and from earlier sessions, are kept out of the model's context and redrawn on resume.
 
 ### Dialogs
 

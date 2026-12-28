@@ -10,9 +10,9 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "vitest";
 import { normalizeContext, type Api, type Model, type SimpleStreamOptions } from "@earendil-works/pi-ai";
-import { ToolRoundTrips, createStreamSimple } from "../src/provider.js";
-import { SessionStore } from "../src/sessions.js";
-import type { DriverTurnRequest, StreamDriver } from "../src/driver.js";
+import { ToolRoundTrips, createStreamSimple } from "../src/provider.ts";
+import { SessionStore } from "../src/sessions.ts";
+import type { DriverTurnRequest, StreamDriver } from "../src/driver.ts";
 
 const model: Model<Api> = {
 	id: "gemini-flash",

@@ -11,12 +11,12 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Message } from "@earendil-works/pi-ai";
-import { packWithSummaryImages } from "../../src/acp/summary-images.js";
-import { OUTBOUND_FRAME_BUDGET_BYTES } from "../../src/acp/frame-pack.js";
-import { ACP_MESSAGE_BUDGET_BYTES } from "../../src/acp/message-budget.js";
-import { isOmpCompactionSummary, isOmpSummaryText } from "../../src/omp/context.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { ompHandoffBody } from "../../src/omp/oneshot.js";
+import { packWithSummaryImages } from "../../src/acp/summary-images.ts";
+import { OUTBOUND_FRAME_BUDGET_BYTES } from "../../src/acp/frame-pack.ts";
+import { ACP_MESSAGE_BUDGET_BYTES } from "../../src/acp/message-budget.ts";
+import { isOmpCompactionSummary, isOmpSummaryText } from "../../src/omp/context.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { ompHandoffBody } from "../../src/omp/oneshot.ts";
 import {
 	STREAM_JSON_PROMPT_CAP,
 	ToolRoundTrips,
@@ -25,10 +25,10 @@ import {
 	createStreamSimple,
 	findLastCompactionIdx,
 	rotateSessionOnCompaction,
-} from "../../src/provider.js";
-import { SessionStore } from "../../src/sessions.js";
-import type { DriverTurnRequest, TurnHandle } from "../../src/driver-types.js";
-import { FakeDriver, OMP_TOOLS, model, ompAssistant, ompContext, ompUser, tmpStorePath } from "./fixtures/omp-context.js";
+} from "../../src/provider.ts";
+import { SessionStore } from "../../src/sessions.ts";
+import type { DriverTurnRequest, TurnHandle } from "../../src/driver-types.ts";
+import { FakeDriver, OMP_TOOLS, model, ompAssistant, ompContext, ompUser, tmpStorePath } from "./fixtures/omp-context.ts";
 
 // loadConfig() reads <agent dir>/antigravity-bridge/config.json: an empty temp
 // dir keeps a developer's real config out of these tests.

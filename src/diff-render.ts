@@ -18,7 +18,7 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import * as piCodingAgent from "@earendil-works/pi-coding-agent";
-import { fallbackGenerateDiffString } from "./omp/diff-fallback.js";
+import { fallbackGenerateDiffString } from "./omp/diff-fallback.ts";
 
 // Namespace import: OMP's pi-coding-agent shim has no generateDiffString, and
 // a named import of a missing export fails the whole module link on Bun.

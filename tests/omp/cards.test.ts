@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import type { Component } from "@earendil-works/pi-tui";
-import type { NativeDisplayEvent } from "../../src/provider.js";
-import type { PollRunData } from "../../src/poll-fold.js";
+import type { NativeDisplayEvent } from "../../src/provider.ts";
+import type { PollRunData } from "../../src/poll-fold.ts";
 import {
 	NATIVE_EVENT_CARD,
 	POLL_RUN_CARD,
@@ -17,8 +17,8 @@ import {
 	type CardMessage,
 	type CardMessageRenderer,
 	type CardTheme,
-} from "../../src/omp/cards.js";
-import { __setHostForTests } from "../../src/omp/host.js";
+} from "../../src/omp/cards.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
 
 // Colour names become visible tags so assertions can check styling.
 const theme: CardTheme = { fg: (color, text) => `<${color}>${text}</${color}>` };
@@ -142,12 +142,49 @@ describe("cards under OMP", () => {
 			"♊︎ <toolTitle>bridge_poll_result</toolTitle> <muted>Poll git_commit (x3, failed)</muted>",
 		]);
 	});
+
+	test("shell command events render as shell cards under OMP with tail preview and duration", () => {
+		const { host, messageRenderers } = fakeHost({ entryRenderers: false });
+		host.getActiveTools = () => ["bash"];
+		registerCardRenderers(host);
+		const render = messageRenderers.get(NATIVE_EVENT_CARD);
+		if (!render) throw new Error("native event renderer not registered");
+		const bgs: string[] = [];
+		const richTheme: CardTheme = {
+			fg: theme.fg,
+			bold: (text) => `<b>${text}</b>`,
+			bg: (color, text) => {
+				bgs.push(color);
+				return text;
+			},
+		};
+		const lines = draw(
+			render(
+				{
+					details: {
+						name: "run_command",
+						status: "completed",
+						command: "echo hi",
+						output: "1\n2\n3\n4\n5\n6\n7",
+						shellBody: true,
+						durationMs: 1200,
+					} satisfies NativeDisplayEvent,
+				},
+				{ expanded: false },
+				richTheme,
+			),
+		);
+		expect(lines.join("\n")).toContain("<toolTitle><b>$ echo hi</b></toolTitle>");
+		expect(lines.join("\n")).toContain("2 earlier lines");
+		expect(lines.join("\n")).toContain("Took 1.2s");
+		expect(bgs.every((bg) => bg === "toolSuccessBg")).toBe(true);
+	});
 });
 
 describe("native event card terminal safety", () => {
 	test("expanded command output drops the carriage return of CRLF line endings", () => {
 		const lines = draw(renderNativeEventCard({ name: "run_command", status: "completed", command: "echo CARD_TEST", output: "CARD_TEST\r\n" }, true, theme));
-		assert.ok(lines.includes("<toolOutput>CARD_TEST</toolOutput>"), JSON.stringify(lines));
+		assert.ok(lines.some((line) => line.trim() === "<toolOutput>CARD_TEST</toolOutput>"), JSON.stringify(lines));
 		assert.ok(lines.every((line) => !line.includes("\r")), JSON.stringify(lines));
 	});
 

@@ -8,11 +8,11 @@ import {
 	partitionBridgeTools,
 	serializeToolSchema,
 	type BridgeToolInfo,
-} from "../../src/bridge-catalog.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { unclassifiedOmpBuiltins } from "../../src/omp/tool-catalog.js";
-import { toPlainJsonSchema } from "../../src/omp/tool-schema.js";
-import { DELEGATION_ESCALATE_MS, ESCALATE_AFTER_MS, defaultEscalateAfterMs } from "../../src/provider.js";
+} from "../../src/bridge-catalog.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { unclassifiedOmpBuiltins } from "../../src/omp/tool-catalog.ts";
+import { toPlainJsonSchema } from "../../src/omp/tool-schema.ts";
+import { DELEGATION_ESCALATE_MS, ESCALATE_AFTER_MS, defaultEscalateAfterMs } from "../../src/provider.ts";
 
 const FALLBACK = { type: "object", properties: {}, additionalProperties: true };
 
@@ -255,5 +255,14 @@ describe("OMP read-only builtin MCP annotations", () => {
 		];
 		const { directDefs } = bridgeCatalogSplit(tools, { mode: "all", lean: false });
 		expect(directDefs.every((d) => d.annotations === undefined)).toBe(true);
+	});
+
+	it("treats powershell as engine-gated rather than a pi-side builtin", () => {
+		__setHostForTests("omp");
+		const tools: BridgeToolInfo[] = [
+			{ name: "powershell", sourceInfo: { source: "builtin", path: "<builtin:powershell>" } },
+		];
+		expect(bridgedPiTools(tools, ["powershell"], "all", new Set(), "stream-json")).toEqual([]);
+		expect(bridgedPiTools(tools, ["powershell"], "all", new Set(), "acp").map((t) => t.name)).toEqual(["powershell"]);
 	});
 });

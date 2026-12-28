@@ -10,13 +10,13 @@
 // settles: nothing executes a one-shot turn's tool calls, so there is no
 // continuation to keep it for.
 
-import { removeStagedAgyHome, stageAgyHome } from "../acp/home.js";
-import { StreamDriver } from "../driver.js";
-import type { DriverSnapshot, DriverState, DriverTurnRequest, TurnDriver, TurnHandle, TurnOutcome } from "../driver-types.js";
-import type { AgyModelEntry } from "../models.js";
-import { createStreamSimple, ToolRoundTrips } from "../provider.js";
-import type { SessionStore } from "../sessions.js";
-import type { BridgeStreamSimple } from "../runtime.js";
+import { removeStagedAgyHome, stageAgyHome } from "../acp/home.ts";
+import { StreamDriver } from "../driver.ts";
+import type { DriverSnapshot, DriverState, DriverTurnRequest, TurnDriver, TurnHandle, TurnOutcome } from "../driver-types.ts";
+import type { AgyModelEntry } from "../models.ts";
+import { createStreamSimple, ToolRoundTrips } from "../provider.ts";
+import type { SessionStore } from "../sessions.ts";
+import type { BridgeStreamSimple } from "../runtime.ts";
 
 /** Runs every turn on a fresh driver from `make` and closes it once the turn settles. */
 export class OneshotDriver implements TurnDriver {

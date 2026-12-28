@@ -2,11 +2,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { McpBridgeDeps } from "../../src/mcp-server.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { createSideReads, type SideReads } from "../../src/omp/side-reads.js";
-import { SessionStore } from "../../src/sessions.js";
-import { model, ompContext, ompDeveloper, ompToolResult, ompUser } from "./fixtures/omp-context.js";
+import type { McpBridgeDeps } from "../../src/mcp-server.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { createSideReads, type SideReads } from "../../src/omp/side-reads.ts";
+import { SessionStore } from "../../src/sessions.ts";
+import { model, ompContext, ompDeveloper, ompToolResult, ompUser } from "./fixtures/omp-context.ts";
 
 const reminder = ompDeveloper(`<system-reminder>
 Ephemeral side-channel turn; reuses current conversation context.

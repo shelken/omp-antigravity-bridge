@@ -8,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, test } from "vitest";
-import { AcpDriver } from "../../src/acp/driver.js";
+import { AcpDriver } from "../../src/acp/driver.ts";
 
 const FAKE_SERVER = path.resolve(import.meta.dirname, "../helpers/fake-acp-server.mjs");
 const cleanups: Array<() => void> = [];

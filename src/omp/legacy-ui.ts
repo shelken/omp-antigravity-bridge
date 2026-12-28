@@ -16,7 +16,7 @@ const LEGACY_DIALOGS = ["@estebanforge", "pi-tui-dialogs"].join("/");
 const LEGACY_PI_CODING_AGENT = ["@earendil-works", "pi-coding-agent"].join("/");
 const LEGACY_PI_TUI = ["@earendil-works", "pi-tui"].join("/");
 
-import type { SelectItem } from "./dialog-types.js";
+import type { SelectItem } from "./dialog-types.ts";
 
 interface LegacyBlockedStatus {
 	kind: "permission" | "question" | "auth";
@@ -66,6 +66,7 @@ export function importLegacyDialogs(): Promise<LegacyDialogs> {
 
 interface LegacyPiTui {
 	wrapTextWithAnsi(text: string, width: number): string[];
+	visibleWidth?(text: string): number;
 	Container: new () => LegacyContainer;
 	SelectList: new (items: unknown[], maxVisible: number, theme: unknown) => LegacySelectList;
 	Spacer: new (rows?: number) => LegacyComponent;

@@ -4,7 +4,7 @@
 
 import { describe, test } from "vitest";
 import assert from "node:assert/strict";
-import { PollRunFolder, foldPollEvent, type PollEventInput } from "../src/poll-fold.js";
+import { PollRunFolder, foldPollEvent, type PollEventInput } from "../src/poll-fold.ts";
 
 const at = (iso: string) => new Date(iso);
 

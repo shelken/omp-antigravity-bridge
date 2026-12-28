@@ -9,12 +9,12 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, describe, test } from "vitest";
 import { normalizeContext, type Api, type AssistantMessage, type Model, type SimpleStreamOptions } from "@earendil-works/pi-ai";
-import { ToolRoundTrips, createStreamSimple } from "../../src/provider.js";
-import { SessionStore } from "../../src/sessions.js";
-import { clampOverflowUsage } from "../../src/stream-events.js";
-import { stampContextTokens } from "../../src/omp/usage.js";
-import type { StreamDriver, DriverTurnRequest } from "../../src/driver.js";
-import type { DriverActivity, TurnHandle, TurnOutcome } from "../../src/driver-types.js";
+import { ToolRoundTrips, createStreamSimple } from "../../src/provider.ts";
+import { SessionStore } from "../../src/sessions.ts";
+import { clampOverflowUsage } from "../../src/stream-events.ts";
+import { stampContextTokens } from "../../src/omp/usage.ts";
+import type { StreamDriver, DriverTurnRequest } from "../../src/driver.ts";
+import type { DriverActivity, TurnHandle, TurnOutcome } from "../../src/driver-types.ts";
 
 const prevAgentDir = process.env.PI_CODING_AGENT_DIR;
 const fakeAgentRoot = fs.mkdtempSync(path.join(os.tmpdir(), "agy-ctx-tokens-home-"));

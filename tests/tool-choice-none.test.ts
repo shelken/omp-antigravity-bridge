@@ -20,9 +20,9 @@ import {
 	createStreamSimple,
 	type BridgeCallResultShape,
 	type BridgeEscalation,
-} from "../src/provider.js";
-import type { ApprovalDecision } from "../src/mcp-server.js";
-import { SessionStore } from "../src/sessions.js";
+} from "../src/provider.ts";
+import type { ApprovalDecision } from "../src/mcp-server.ts";
+import { SessionStore } from "../src/sessions.ts";
 import type {
 	DriverActivity,
 	DriverSnapshot,
@@ -30,7 +30,7 @@ import type {
 	TurnDriver,
 	TurnHandle,
 	TurnOutcome,
-} from "../src/driver-types.js";
+} from "../src/driver-types.ts";
 
 const model: Model<Api> = {
 	id: "gemini-flash",

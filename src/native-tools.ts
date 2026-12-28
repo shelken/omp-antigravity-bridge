@@ -7,8 +7,8 @@
 // re-executed - they replay through the display-only `antigravity` wrapper
 // tool.
 
-import { isOmpHost } from "./omp/host.js";
-import { mapReexecForOmp } from "./omp/native-reexec.js";
+import { isOmpHost } from "./omp/host.ts";
+import { mapReexecForOmp } from "./omp/native-reexec.ts";
 
 export interface NativeToolCall {
 	/** pi builtin tool name (`read`, `ls`, `grep`, `find`). */

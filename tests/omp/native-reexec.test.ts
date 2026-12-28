@@ -1,9 +1,9 @@
 import { createAssistantMessageEventStream, type Api, type AssistantMessageEvent, type Model } from "@earendil-works/pi-ai";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { TurnDiffContext, createExecGitOps } from "../../src/diff-render.js";
-import { StreamDriver, type DriverActivity } from "../../src/driver.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { ToolRoundTrips, WrapperReplay, consumeActivity, type BlockState } from "../../src/provider.js";
+import { TurnDiffContext, createExecGitOps } from "../../src/diff-render.ts";
+import { StreamDriver, type DriverActivity } from "../../src/driver.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { ToolRoundTrips, WrapperReplay, consumeActivity, type BlockState } from "../../src/provider.ts";
 
 /** Tools a default OMP 19.1 session has active: no `ls`, no pi-style `find`. */
 const OMP_ACTIVE = new Set(["read", "glob", "grep", "antigravity"]);

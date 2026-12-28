@@ -10,7 +10,7 @@ import {
 	parseBridgeCallRequest,
 	partitionBridgeTools,
 	serializeToolSchema,
-} from "../src/bridge-catalog.js";
+} from "../src/bridge-catalog.ts";
 
 const all = [
 	{ name: "web_search", sourceInfo: { source: "pi-web-search" } },
@@ -20,6 +20,9 @@ const all = [
 	{ name: "AskAntigravity", sourceInfo: { source: "pi-antigravity-bridge" } },
 	{ name: "agy_web_search", sourceInfo: { source: "pi-antigravity-bridge" } },
 	{ name: "agy_read_url", sourceInfo: { source: "pi-antigravity-bridge" } },
+	{ name: "agy_bash", sourceInfo: { source: "pi-antigravity-bridge" } },
+	{ name: "agy_write", sourceInfo: { source: "pi-antigravity-bridge" } },
+	{ name: "agy_edit", sourceInfo: { source: "pi-antigravity-bridge" } },
 	{ name: "bridge_tool_info", sourceInfo: { source: "pi-antigravity-bridge" } },
 	{ name: "bridge_call_tool", sourceInfo: { source: "pi-antigravity-bridge" } },
 	{ name: "bash", sourceInfo: { source: "builtin" } },
@@ -369,22 +372,28 @@ describe("pi 1.x builtin MCP and tool_search admission (issue #34)", () => {
 			"mcp__srv__tool", "list_mcp_resources", "read_mcp_resource", "tool_search", "web_search", "codemode",
 		]);
 		expect(names(bridgedPiTools(tools, active, "all", new Set(), "acp"))).toEqual([
-			"mcp__srv__tool", "list_mcp_resources", "read_mcp_resource", "tool_search", "web_search", "read", "bash", "codemode",
+			"mcp__srv__tool", "list_mcp_resources", "read_mcp_resource", "tool_search", "web_search", "read", "bash", "powershell", "codemode",
 		]);
 	});
 
-	it("keeps core non-default builtins out of all mode; codemode bridges when active (issue #55)", () => {
+	it("bridges powershell directly on ACP all mode, keeps core builtins out of stream-json (issue #83)", () => {
+		// powershell is a core file/shell builtin (Windows-only, opt-in via
+		// defaultTools/--tools): it rides the direct catalog on ACP like bash,
+		// while stream-json keeps every core builtin out.
+		expect(names(bridgedPiTools(tools, active, "all", new Set(), "acp"))).toContain("powershell");
+		expect(names(bridgedPiTools(tools, active, "all", new Set(), "stream-json"))).not.toContain("powershell");
+		expect(names(bridgedPiTools(tools, active, "all", new Set(), "stream-json"))).not.toContain("bash");
+		// Inactive powershell never bridges (non-Windows / default toolset).
+		expect(names(bridgedPiTools(tools, ["read", "bash"], "all", new Set(), "acp"))).not.toContain("powershell");
 		for (const engine of ["stream-json", "acp"] as const) {
-			const result = names(bridgedPiTools(tools, active, "all", new Set(), engine));
-			expect(result).not.toContain("powershell");
-			expect(result).toContain("codemode");
+			expect(names(bridgedPiTools(tools, active, "all", new Set(), engine))).toContain("codemode");
 		}
 	});
 
 	it("all mode routes codemode through the proxied pair on both engines (issue #55)", () => {
 		for (const engine of ["stream-json", "acp"] as const) {
 			const { direct, proxied } = partitionBridgeTools(bridgedPiTools(tools, active, "all", new Set(), engine));
-			expect(direct.map((t) => t.name)).toEqual(engine === "acp" ? ["read", "bash"] : []);
+			expect(direct.map((t) => t.name)).toEqual(engine === "acp" ? ["read", "bash", "powershell"] : []);
 			expect(proxied.map((t) => t.name)).toContain("codemode");
 		}
 	});
@@ -442,7 +451,7 @@ describe("pi 1.x builtin MCP and tool_search admission (issue #34)", () => {
 
 	it("routes builtin MCP tools to the proxied pair, never direct", () => {
 		const { direct, proxied } = partitionBridgeTools(bridgedPiTools(tools, active, "all", new Set(), "acp"));
-		expect(direct.map((t) => t.name)).toEqual(["read", "bash"]);
+		expect(direct.map((t) => t.name)).toEqual(["read", "bash", "powershell"]);
 		expect(proxied.map((t) => t.name)).toEqual(["mcp__srv__tool", "list_mcp_resources", "read_mcp_resource", "tool_search", "web_search", "codemode"]);
 	});
 
@@ -587,5 +596,34 @@ describe("pi 1.x builtin MCP and tool_search admission (issue #34)", () => {
 		const legacyActive = legacy.map((tool) => tool.name);
 		expect(names(bridgedPiTools(legacy, legacyActive, "all", new Set(), "stream-json"))).toEqual(["git_commit"]);
 		expect(names(bridgedPiTools(legacy, legacyActive, "mcp", new Set(), "stream-json"))).toEqual([]);
+	});
+});
+
+it("parseBridgeCallRequest normalizes target tool aliases and reports missing keys", () => {
+	const authorized = [
+		{
+			name: "edit",
+			parameters: {
+				type: "object",
+				properties: { file_path: { type: "string" }, old: { type: "string" } },
+				required: ["file_path"],
+			},
+		},
+	];
+	expect(parseBridgeCallRequest({ name: "edit", arguments_json: '{"path":"/a","old":"x"}' }, authorized)).toEqual({
+		ok: true,
+		name: "edit",
+		args: { file_path: "/a", old: "x" },
+	});
+	const missing = parseBridgeCallRequest({ name: "edit", arguments_json: "{}" }, authorized);
+	expect(missing.ok).toBe(false);
+	if (!missing.ok) {
+		expect(missing.error).toContain("missing required argument file_path");
+		expect(missing.error).toContain("edit(file_path: string, old?: string)");
+	}
+	expect(parseBridgeCallRequest({ name: "edit", arguments_json: { path: "/a", old: "x" } }, authorized)).toEqual({
+		ok: true,
+		name: "edit",
+		args: { file_path: "/a", old: "x" },
 	});
 });

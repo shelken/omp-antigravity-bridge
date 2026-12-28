@@ -6,8 +6,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { createAssistantMessageEventStream, type Api, type AssistantMessage, type Model } from "@earendil-works/pi-ai";
-import { TurnDiffContext } from "../../src/diff-render.js";
-import { consumeActivity, type BlockState, type NativeEventSink } from "../../src/provider.js";
+import { TurnDiffContext } from "../../src/diff-render.ts";
+import { consumeActivity, type BlockState, type NativeEventSink } from "../../src/provider.ts";
 
 function newBlocks(): BlockState {
 	const partial: AssistantMessage = {

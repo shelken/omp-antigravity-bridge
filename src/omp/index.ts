@@ -6,8 +6,8 @@
 // specific src/omp file they need: several src/omp modules import back from
 // src/, and routing src/ through this barrel would turn those into cycles.
 
-export { acpPermissionPolicy, effectiveGateMode, readOmpApprovalSettings } from "./approval-settings.js";
-export { wireOmpApprovalGate } from "./approval-gate.js";
+export { acpPermissionPolicy, effectiveGateMode, readOmpApprovalSettings } from "./approval-settings.ts";
+export { wireOmpApprovalGate } from "./approval-gate.ts";
 export {
 	POLL_RUN_CARD,
 	emitDisplayCard,
@@ -15,9 +15,9 @@ export {
 	pollRunSummary,
 	registerCardContextFilter,
 	registerCardRenderers,
-} from "./cards.js";
-export type { NativeSteps } from "./config.js";
-export type { DialogRow } from "./dialog-types.js";
+} from "./cards.ts";
+export type { NativeSteps } from "./config.ts";
+export type { DialogRow } from "./dialog-types.ts";
 export {
 	createOmpOneshots,
 	isOmpWorkerRealm,
@@ -28,13 +28,14 @@ export {
 	shouldRegisterReplayWrapper,
 	watchOmpModelChanges,
 	type OmpModelThinking,
-} from "./extension.js";
-export { isOmpHost } from "./host.js";
-export { importLegacyDialogs } from "./legacy-ui.js";
-export { collectOmpNativeFileOps, emitNativeEventStep } from "./native-fileops.js";
-export { applySettingsChange } from "./settings.js";
-export { nativeStepsPickerRows, nativeStepsSettingsRows, runStepsCommand } from "./native-steps.js";
-export { showReport } from "./report.js";
-export { ompSettingsMenu } from "./pickers.js";
-export { sessionKindOf, type SessionKind } from "./runtime.js";
-export { canonicalToolArgPaths } from "./edit-paths.js";
+} from "./extension.ts";
+export { isOmpHost } from "./host.ts";
+export { importLegacyDialogs } from "./legacy-ui.ts";
+export { collectOmpNativeFileOps, emitNativeEventStep } from "./native-fileops.ts";
+export { applySettingsChange } from "./settings.ts";
+export { nativeStepsPickerRows, nativeStepsSettingsRows, runStepsCommand } from "./native-steps.ts";
+export { showReport } from "./report.ts";
+export { ompSettingsMenu } from "./pickers.ts";
+export { sessionKindOf, type SessionKind } from "./runtime.ts";
+export { importReplayedSession } from "./session-import.ts";
+export { canonicalToolArgPaths } from "./edit-paths.ts";

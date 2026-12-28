@@ -3,9 +3,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, test } from "vitest";
-import { canonicalStagedHomePaths } from "../../src/acp/staged-paths.js";
-import { canonicalToolArgPaths } from "../../src/omp/edit-paths.js";
-import { __setHostForTests } from "../../src/omp/host.js";
+import { canonicalStagedHomePaths } from "../../src/acp/staged-paths.ts";
+import { canonicalToolArgPaths } from "../../src/omp/edit-paths.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
 
 const fixtureRoots: string[] = [];
 afterEach(() => {

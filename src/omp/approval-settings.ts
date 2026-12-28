@@ -10,10 +10,10 @@
 //
 // Run: npx vitest run tests/omp/approval-settings.test.ts
 
-import { detectPermissionGateExtensions, resolveGateMode } from "../approval-detect.js";
-import type { GateAskMode, GateMode } from "../config.js";
-import { OMP_APPROVAL_TOOL_NAME } from "./approval-tool.js";
-import { isOmpHost } from "./host.js";
+import { detectPermissionGateExtensions, resolveGateMode } from "../approval-detect.ts";
+import type { GateAskMode, GateMode, GateTools } from "../config.ts";
+import { OMP_APPROVAL_TOOL_NAME } from "./approval-tool.ts";
+import { isOmpHost } from "./host.ts";
 
 export type OmpApprovalMode = "always-ask" | "always-ask-cached" | "write" | "yolo";
 export type OmpApprovalPolicy = "allow" | "deny" | "prompt";
@@ -36,6 +36,8 @@ const APPROVAL_MODES: readonly OmpApprovalMode[] = ["always-ask", "always-ask-ca
 /** Tools whose prompt/deny policy means "the user gates mutations": the
  *  dedicated tool itself plus the builtins agy's native tools mirror. */
 const GATE_RELEVANT_TOOLS: readonly string[] = [OMP_APPROVAL_TOOL_NAME, "bash", "write", "edit"];
+/** Under approvals.gateTools "all", native file reads also mirror tools.approval.read. */
+const GATE_ALL_RELEVANT_TOOLS: readonly string[] = [...GATE_RELEVANT_TOOLS, "read"];
 
 let registryLookup: OmpSettingLookup | undefined;
 
@@ -124,11 +126,15 @@ export function readOmpApprovalSettings(
 
 /** gateMode auto under OMP: on unless the user runs plain yolo with no
  *  restrictive policy and no restricted folder. Unreadable -> on. */
-export function ompGateWanted(settings: OmpApprovalSettings | undefined): boolean {
+export function ompGateWanted(
+	settings: OmpApprovalSettings | undefined,
+	gateTools: GateTools = "changes",
+): boolean {
 	if (!settings) return true;
 	if (settings.approvalMode !== "yolo") return true;
 	if (settings.restrictedFolders.length > 0) return true;
-	return GATE_RELEVANT_TOOLS.some((tool) => {
+	const tools = gateTools === "all" ? GATE_ALL_RELEVANT_TOOLS : GATE_RELEVANT_TOOLS;
+	return tools.some((tool) => {
 		const policy = settings.policies[tool];
 		return policy === "prompt" || policy === "deny";
 	});
@@ -139,16 +145,21 @@ export function ompGateWanted(settings: OmpApprovalSettings | undefined): boolea
 export function resolveOmpGateMode(
 	gateMode: GateMode,
 	settings: OmpApprovalSettings | undefined,
+	gateTools: GateTools = "changes",
 ): "dedicated" | "off" {
 	if (gateMode === "off") return "off";
 	if (gateMode === "shadow" || gateMode === "dedicated") return "dedicated";
-	return ompGateWanted(settings) ? "dedicated" : "off";
+	return ompGateWanted(settings, gateTools) ? "dedicated" : "off";
 }
 
 /** The one gate-mode entry point for extensions/index.ts. Under pi this is
  *  exactly the upstream resolveGateMode(gateMode, detection). */
-export function effectiveGateMode(pi: unknown, gateMode: GateMode): "shadow" | "dedicated" | "off" {
-	if (isOmpHost()) return resolveOmpGateMode(gateMode, readOmpApprovalSettings(pi));
+export function effectiveGateMode(
+	pi: unknown,
+	gateMode: GateMode,
+	gateTools: GateTools = "changes",
+): "shadow" | "dedicated" | "off" {
+	if (isOmpHost()) return resolveOmpGateMode(gateMode, readOmpApprovalSettings(pi), gateTools);
 	return resolveGateMode(gateMode, detectPermissionGateExtensions());
 }
 
@@ -158,8 +169,9 @@ export function effectiveGateMode(pi: unknown, gateMode: GateMode): "shadow" | "
 export function acpPermissionPolicy(
 	askMode: GateAskMode,
 	readSettings: () => OmpApprovalSettings | undefined,
+	gateTools: GateTools = "changes",
 ): "auto" | "deny" {
 	if (askMode === "allow") return "auto";
 	if (askMode !== "inherit") return "deny";
-	return ompGateWanted(readSettings()) ? "deny" : "auto";
+	return ompGateWanted(readSettings(), gateTools) ? "deny" : "auto";
 }

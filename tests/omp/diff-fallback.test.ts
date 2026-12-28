@@ -12,8 +12,8 @@ vi.mock("@earendil-works/pi-coding-agent", async (importOriginal) => {
 const { generateDiffString: piGenerateDiffString } = await vi.importActual<typeof PiCodingAgent>(
 	"@earendil-works/pi-coding-agent",
 );
-const { fallbackGenerateDiffString } = await import("../../src/omp/diff-fallback.js");
-const { TurnDiffContext, formatInlineDiff } = await import("../../src/diff-render.js");
+const { fallbackGenerateDiffString } = await import("../../src/omp/diff-fallback.ts");
+const { TurnDiffContext, formatInlineDiff } = await import("../../src/diff-render.ts");
 
 const numbered = (from: number, to: number): string =>
 	Array.from({ length: to - from + 1 }, (_, i) => `line ${from + i}`).join("\n");

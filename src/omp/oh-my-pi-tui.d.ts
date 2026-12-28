@@ -4,8 +4,10 @@
 // extension sources.
 declare module "@oh-my-pi/pi-tui" {
 	export function wrapTextWithAnsi(text: string, width: number): string[];
+	export function visibleWidth(text: string): number;
 }
 
 declare module "@oh-my-pi/pi-tui/text/width" {
 	export function wrap(text: string, width: number): string[];
+	export function visibleWidth(text: string): number;
 }

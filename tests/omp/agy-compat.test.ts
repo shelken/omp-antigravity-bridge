@@ -6,11 +6,11 @@ import { describe, test } from "vitest";
 import { normalizeContext, type Api, type Model, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import http from "node:http";
 import { spawn } from "node:child_process";
-import { mapNativeToShadow } from "../../src/approval-gate.js";
-import { hookScriptSource } from "../../src/approval-hook.js";
-import { AcpConnection } from "../../src/acp/connection.js";
-import type { DriverTurnRequest, StreamDriver, TurnOutcome } from "../../src/driver.js";
-import { ompApprovalToolCall } from "../../src/omp/approval-tool.js";
+import { mapNativeToShadow } from "../../src/approval-gate.ts";
+import { hookScriptSource } from "../../src/approval-hook.ts";
+import { AcpConnection } from "../../src/acp/connection.ts";
+import type { DriverTurnRequest, StreamDriver, TurnOutcome } from "../../src/driver.ts";
+import { ompApprovalToolCall } from "../../src/omp/approval-tool.ts";
 import {
 	SYSTEM_PROMPT_PREAMBLE,
 	SYSTEM_PROMPT_UPDATE_PREAMBLE,
@@ -20,8 +20,8 @@ import {
 	createStreamSimple,
 	hashSysPrompt,
 	planSystemPrompt,
-} from "../../src/provider.js";
-import { SessionStore } from "../../src/sessions.js";
+} from "../../src/provider.ts";
+import { SessionStore } from "../../src/sessions.ts";
 describe("agy 1.5.22+ edit_file multi-edit approval mapping", () => {
 	test("maps edit_file Edits arrays (including deletion hunks) onto shadow edit entries", () => {
 		const mapped = mapNativeToShadow("edit_file", {

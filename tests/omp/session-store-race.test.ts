@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, test, vi } from "vitest";
-import { SessionStore } from "../../src/sessions.js";
+import { SessionStore } from "../../src/sessions.ts";
 
 const dirs: string[] = [];
 afterEach(() => {

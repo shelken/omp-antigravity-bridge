@@ -9,9 +9,9 @@
 // which the digest must recognise to isolate and dedupe the summary.
 
 import type { TranscriptContext } from "@earendil-works/pi-ai";
-import { ACP_DIGEST_UNCAPPED } from "../acp/message-budget.js";
-import { contextTools, isOmpCompactionSummary, isOmpSnapcompactSummary } from "./context.js";
-import { isOmpHost } from "./host.js";
+import { ACP_DIGEST_UNCAPPED } from "../acp/message-budget.ts";
+import { contextTools, isOmpCompactionSummary, isOmpSnapcompactSummary } from "./context.ts";
+import { isOmpHost } from "./host.ts";
 
 /** An OMP call outside the agent loop: no tools and no `getToolContext`
  *  option (the agent loop always passes one). */

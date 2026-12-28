@@ -8,11 +8,11 @@
 // persist contract shape.
 // Run: npm test
 
-import { projectHistory, serializeHistory, type HistoryProjection, type StagedImageRef } from "../history-projection.js";
-import { SessionSyncCoordinator, type HistorySyncPlan, type SessionSyncState, type SyncOptions } from "../history-sync.js";
-import type { AgySession } from "../sessions.js";
+import { projectHistory, serializeHistory, type HistoryProjection, type StagedImageRef } from "../history-projection.ts";
+import { SessionSyncCoordinator, type HistorySyncPlan, type SessionSyncState, type SyncOptions } from "../history-sync.ts";
+import type { AgySession } from "../sessions.ts";
 import type { Message } from "@earendil-works/pi-ai";
-import { ACP_MESSAGE_BUDGET_BYTES, acpMessageBytes } from "./message-budget.js";
+import { ACP_MESSAGE_BUDGET_BYTES, acpMessageBytes } from "./message-budget.ts";
 import {
 	HISTORY_URI,
 	OutboundFrameBudgetError,
@@ -20,7 +20,7 @@ import {
 	toFrameImages,
 	type FrameImage,
 	type PromptContextBlock,
-} from "./frame-pack.js";
+} from "./frame-pack.ts";
 
 /** Thrown by inputFor when the turn would exceed the ACP message budget; the
  *  provider falls back to the digest flow without string matching. */

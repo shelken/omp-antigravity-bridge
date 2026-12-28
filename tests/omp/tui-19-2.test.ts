@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { registerAskAntigravityTool } from "../../src/ask-tool.js";
-import { showArtifactsBrowser } from "../../src/artifacts-ui.js";
-import type { AgyArtifact } from "../../src/artifacts.js";
-import { showTasksBrowser } from "../../src/tasks-ui.js";
-import type { AgyTask } from "../../src/tasks.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { ompSettingsMenu } from "../../src/omp/pickers.js";
-import { loadTextWrap, textRows } from "../../src/omp/rows.js";
+import { registerAskAntigravityTool } from "../../src/ask-tool.ts";
+import { showArtifactsBrowser } from "../../src/artifacts-ui.ts";
+import type { AgyArtifact } from "../../src/artifacts.ts";
+import { showTasksBrowser } from "../../src/tasks-ui.ts";
+import type { AgyTask } from "../../src/tasks.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { ompSettingsMenu } from "../../src/omp/pickers.ts";
+import { loadTextWrap, textRows } from "../../src/omp/rows.ts";
+import { applySettingsChange, type PendingConfig } from "../../src/omp/settings.ts";
 
 interface SelectOption {
 	label: string;
@@ -343,5 +344,37 @@ describe("AskAntigravity renderResult on OMP tool cards", () => {
 		expect(rendered).toContain("✗ AskAntigravity error");
 		expect(rendered).not.toContain("◉");
 		expect(rendered).not.toContain("✓");
+	});
+});
+
+describe("applySettingsChange", () => {
+	it("records partial gate-tools and acp-elicitation patches without copying env-merged approvals", () => {
+		const pending: PendingConfig = {};
+		applySettingsChange(pending, "gate-tools", "all");
+		applySettingsChange(pending, "acp-elicitation", "on");
+		expect(pending.approvals).toEqual({ gateTools: "all" });
+		expect(pending.acp).toEqual({ elicitation: true });
+	});
+});
+
+describe("textRows background padding and narrow widths", () => {
+	it("pads background-shaded lines and padY borders to full width and clamps padX on narrow widths", () => {
+		const rows = textRows("hi\n\nbye", {
+			padX: 1,
+			padY: 1,
+			bg: (line) => `[${line}]`,
+		});
+		const rendered = rows.render(10);
+		expect(rendered).toEqual([
+			"[          ]",
+			"[ hi       ]",
+			"[          ]",
+			"[ bye      ]",
+			"[          ]",
+		]);
+		for (const width of [1, 2]) {
+			const narrow = textRows("a", { padX: 1, padY: 1, bg: (line) => line }).render(width);
+			expect(narrow.every((line) => line.length <= width)).toBe(true);
+		}
 	});
 });

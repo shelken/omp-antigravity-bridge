@@ -5,13 +5,13 @@
 
 import assert from "node:assert/strict";
 import { afterEach, test } from "vitest";
-import { GATE_MARKER } from "../../src/approval-gate.js";
-import { bridgedPiTools } from "../../src/bridge-catalog.js";
-import type { DriverActivity, TurnDriver } from "../../src/driver-types.js";
-import type { ApprovalDecision, ApprovalParkApi } from "../../src/mcp-server.js";
-import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { ToolRoundTrips } from "../../src/provider.js";
+import { GATE_MARKER } from "../../src/approval-gate.ts";
+import { bridgedPiTools } from "../../src/bridge-catalog.ts";
+import type { DriverActivity, TurnDriver } from "../../src/driver-types.ts";
+import type { ApprovalDecision, ApprovalParkApi } from "../../src/mcp-server.ts";
+import { OMP_APPROVAL_TOOL_NAME } from "../../src/omp/approval-tool.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { ToolRoundTrips } from "../../src/provider.ts";
 
 afterEach(() => __setHostForTests(undefined));
 
@@ -51,7 +51,7 @@ test("under OMP a parked write emits the dedicated tool with a clean payload", (
 	rt.onApproval("t1", { toolCall: { name: "write_file", args: { TargetFile: "/w/gate.txt", Content: "hi" } } });
 	assert.deepEqual(bridgeCall(pushed[0]), {
 		name: OMP_APPROVAL_TOOL_NAME,
-		args: { tool: "write_file", path: "/w/gate.txt", content: "hi", __agyTicket: "t1" },
+		args: { tool: "write_file", kind: "write", path: "/w/gate.txt", content: "hi", __agyTicket: "t1" },
 	});
 	rt.failAll("test end"); // clears the 480s park timer
 });
@@ -62,7 +62,30 @@ test("under OMP a parked command carries command and cwd", () => {
 	const rt = new ToolRoundTrips(driver);
 	rt.approvalPark = parkSpy(["t2"]);
 	rt.onApproval("t2", { toolCall: { name: "run_command", args: { CommandLine: "npm test", Cwd: "/w/pkg" } } });
-	assert.deepEqual(bridgeCall(pushed[0]).args, { tool: "run_command", command: "npm test", cwd: "/w/pkg", __agyTicket: "t2" });
+	assert.deepEqual(bridgeCall(pushed[0]).args, { tool: "run_command", kind: "bash", command: "npm test", cwd: "/w/pkg", __agyTicket: "t2" });
+	rt.failAll("test end");
+});
+
+test("under OMP gateTools all parks native reads and generic tools with their kind", () => {
+	__setHostForTests("omp");
+	const { driver, pushed } = recordingDriver();
+	const rt = new ToolRoundTrips(driver);
+	rt.approvalGateTools = "all";
+	rt.approvalPark = parkSpy(["t-read", "t-other"]);
+	rt.onApproval("t-read", { toolCall: { name: "read_file", args: { Path: "/w/secret.env" } } });
+	rt.onApproval("t-other", { toolCall: { name: "search_web", args: { query: "omp" } } });
+	assert.deepEqual(bridgeCall(pushed[0]).args, {
+		tool: "read_file",
+		kind: "read",
+		path: "/w/secret.env",
+		__agyTicket: "t-read",
+	});
+	assert.deepEqual(bridgeCall(pushed[1]).args, {
+		tool: "search_web",
+		kind: "tool",
+		args: { query: "omp" },
+		__agyTicket: "t-other",
+	});
 	rt.failAll("test end");
 });
 

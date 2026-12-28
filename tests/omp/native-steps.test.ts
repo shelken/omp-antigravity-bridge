@@ -8,10 +8,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, test } from "vitest";
-import { loadConfig, saveConfig } from "../../src/config.js";
-import { NATIVE_EVENT_CARD, POLL_RUN_CARD, nativeStepMode, nativeStepTrace, registerCardContextFilter, type CardContextHost } from "../../src/omp/cards.js";
-import { runStepsCommand } from "../../src/omp/native-steps.js";
-import { __setHostForTests } from "../../src/omp/host.js";
+import { loadConfig, saveConfig } from "../../src/config.ts";
+import { NATIVE_EVENT_CARD, POLL_RUN_CARD, nativeStepMode, nativeStepTrace, registerCardContextFilter, type CardContextHost } from "../../src/omp/cards.ts";
+import { runStepsCommand } from "../../src/omp/native-steps.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
 
 afterEach(() => __setHostForTests(undefined));
 
@@ -123,7 +123,7 @@ describe("acp.nativeSteps config", () => {
 
 	test("pi always draws cards, whatever the config holds", () => {
 		__setHostForTests("pi");
-		assert.equal(nativeStepMode({ acp: { usageEstimate: "estimate", sessionTimeoutMs: 20000, sessionRetryOnTimeout: false, digestMaxChars: 24_000, leanAgentOptIn: false, nativeSteps: "inline" } }), "cards");
+		assert.equal(nativeStepMode({ acp: { usageEstimate: "estimate", sessionTimeoutMs: 20000, sessionRetryOnTimeout: false, digestMaxChars: 24_000, leanAgentOptIn: false, elicitation: false, nativeSteps: "inline" } }), "cards");
 		__setHostForTests("omp");
 		assert.equal(nativeStepMode(loadConfig(cfg)), "inline");
 	});

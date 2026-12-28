@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { __setHostForTests, detectHost, initHost, isOmpHost } from "../../src/omp/host.js";
+import { __setHostForTests, detectHost, initHost, isOmpHost } from "../../src/omp/host.ts";
 
 const ompPi = { pi: { settings: { get: () => undefined } }, on: () => {} };
 const piPi = { on: () => {}, registerEntryRenderer: () => {} };

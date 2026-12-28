@@ -25,7 +25,7 @@ It uses your own Google account, so read the [terms of service](#terms-of-servic
 
   If `agy` is missing, the plugin offers to run Google's installer when you start OMP interactively. It looks for `agy` on `PATH`, or at `AGY_BIN`.
 
-Tested with OMP 19.8.9 and agy 1.6.2.
+Tested with OMP 19.8.15 and agy 1.6.4.
 
 ## Install
 
@@ -126,6 +126,7 @@ Without the gate, agy runs commands without asking, like every other tool in a y
 | `digest`: send OMP-side context agy hasn't seen | `on` | `/agy digest on\|off` | `AGY_DIGEST` |
 | `systemPrompt`: send your context files, skills list and appended system prompt to new agy conversations; on ACP, mid-session changes ship as update blocks | `on` | `/agy system-prompt on\|off` | `AGY_SYSTEM_PROMPT` |
 | `acp.nativeSteps`: show agy's own tool steps (ACP) as `inline` trace lines in the reply's thinking, or as `cards` that OMP draws below the finished reply | `inline` | `/agy steps inline\|cards` | `AGY_NATIVE_STEPS` |
+| `acp.elicitation`: advertise ACP form elicitation and answer agy's structured questions through OMP dialogs | `off` | `/agy elicitation on\|off` | `AGY_ACP_ELICITATION` |
 | `acp.leanAgentOptIn`: run ACP with a staged lean agent (bridge MCP tools only, no native agy tools; config/env opt-in only, restart to apply) | `off` | | `AGY_ACP_LEAN_AGENT_OPT_IN` |
 | `acp.digestMaxChars`: max characters for ACP context digests (`4000`–`120000`, subject to the 160,000-byte budget for prompt and context together) | `24000` | | `AGY_ACP_DIGEST_MAX_CHARS` |
 | `readOnly`: refuse every turn | `off` | `/agy readonly on\|off` | `AGY_READONLY` |
@@ -136,6 +137,7 @@ Without the gate, agy runs commands without asking, like every other tool in a y
 | `defaultThinking`: the `AskAntigravity` thinking level | `medium` | `/agy thinking low\|medium\|high\|xhigh` | `AGY_DEFAULT_THINKING` |
 | `approvals.gateMode`: `auto` (follow OMP's approval settings), `dedicated` (always on), `off` | `auto` | | `AGY_APPROVALS` |
 | `approvals.mode`: `inherit` (OMP's approval mode decides), `ask`, `allow`, `deny` | `inherit` | | `AGY_APPROVALS_MODE` |
+| `approvals.gateTools`: `changes` (commands, writes, edits) or `all` (every native tool call, including reads) | `changes` | | `AGY_APPROVALS_GATE_TOOLS` |
 
 Other commands:
 
@@ -145,7 +147,8 @@ Other commands:
 | `/agy auth` | How to sign in to agy |
 | `/agy clear` | Start fresh agy conversations |
 | `/agy tools [hide\|show <name>\|reset]` | List the bridged tools; hide or restore one for the session |
-| `/agy quota` | Your Antigravity quota |
+| `/agy quota` | Your Antigravity quota (cached for 60 seconds) |
+| `/agy sessions` | Import a saved Antigravity session over ACP into a new forked OMP session |
 | `/agy subagents` | Subagents agy spawned this session |
 | `/agy tasks [tail <id>]` | agy's background tasks; `tail` shows the end of a task's log |
 | `/agy artifacts [open <n\|name>]` | Files agy generated or received; `open` opens one |

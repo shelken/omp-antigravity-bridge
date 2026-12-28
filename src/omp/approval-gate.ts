@@ -11,12 +11,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { gateHooksStaged, hookScriptSource, stageGateHooks } from "../approval-hook.js";
-import { loadConfig } from "../config.js";
-import { bridgeMcpConfigDir } from "../mcp-server.js";
-import { readOmpApprovalSettings } from "./approval-settings.js";
-import { createOmpApprovalTool, OMP_APPROVAL_TOOL_NAME } from "./approval-tool.js";
-import { approvalHookScriptPath, type BridgeEndpoint } from "../runtime.js";
+import { gateHooksStaged, hookScriptSource, stageGateHooks } from "../approval-hook.ts";
+import { loadConfig, type GateTools } from "../config.ts";
+import { bridgeMcpConfigDir } from "../mcp-server.ts";
+import { readOmpApprovalSettings } from "./approval-settings.ts";
+import { createOmpApprovalTool, OMP_APPROVAL_TOOL_NAME } from "./approval-tool.ts";
+import { approvalHookScriptPath, type BridgeEndpoint } from "../runtime.ts";
 
 export interface OmpApprovalGateOptions {
 	/** This session started the realm listener (BridgeAttachResult.first). */
@@ -24,17 +24,21 @@ export interface OmpApprovalGateOptions {
 	handle: BridgeEndpoint;
 	/** Effective gate mode, for the log. */
 	mode: string;
+	/** Latched tool coverage ("changes" | "all"). */
+	gateTools?: GateTools;
 	parkBudgetMs: number;
 	log: (event: string, data: unknown, level: "debug" | "info") => void;
 }
 
-export function wireOmpApprovalGate(pi: ExtensionAPI, opts: OmpApprovalGateOptions): void {
+export function wireOmpApprovalGate(pi: ExtensionAPI, opts: OmpApprovalGateOptions): boolean {
 	const { handle } = opts;
 	const scriptPath = approvalHookScriptPath();
 	// Stage on the first session OR whenever hooks/script are still absent (e.g.
 	// session 1 ran with gateMode "off" or failed mid-stage). Already-staged
-	// sessions leave the live script untouched so running hooks never read a
-	// half-written file; atomic rename protects any first-time write.
+	// sessions leave the live script and hooks untouched so running hooks never
+	// read a half-written file or desync from the realm's latched gateTools;
+	// atomic rename protects any first-time write.
+	let stagedHooks = false;
 	if (opts.first || !gateHooksStaged() || !fs.existsSync(scriptPath)) {
 		// 0600: the listener token is embedded (peer review 2026-09-07).
 		fs.mkdirSync(path.dirname(scriptPath), { recursive: true, mode: 0o700 });
@@ -52,7 +56,9 @@ export function wireOmpApprovalGate(pi: ExtensionAPI, opts: OmpApprovalGateOptio
 			token: handle.realmToken,
 			scriptPath,
 			parkBudgetMs: opts.parkBudgetMs,
+			gateTools: opts.gateTools,
 		});
+		stagedHooks = true;
 		opts.log("approval-staged", { mode: opts.mode, script: scriptPath, ...staged }, staged.wrote ? "info" : "debug");
 	}
 	pi.registerTool(
@@ -64,4 +70,5 @@ export function wireOmpApprovalGate(pi: ExtensionAPI, opts: OmpApprovalGateOptio
 		}),
 	);
 	opts.log("approval-tool-registered", { tool: OMP_APPROVAL_TOOL_NAME }, "info");
+	return stagedHooks;
 }

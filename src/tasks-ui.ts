@@ -6,10 +6,10 @@
 // content, not overlay content.
 
 import type { ExtensionUIContext } from "@earendil-works/pi-coding-agent";
-import type { SelectItem } from "./omp/dialog-types.js";
-import { importLegacyBrowserKit } from "./omp/legacy-ui.js";
-import { ompTasksBrowser } from "./omp/pickers.js";
-import type { AgyTask } from "./tasks.js";
+import type { SelectItem } from "./omp/dialog-types.ts";
+import { importLegacyBrowserKit } from "./omp/legacy-ui.ts";
+import { ompTasksBrowser } from "./omp/pickers.ts";
+import type { AgyTask } from "./tasks.ts";
 
 export type TasksBrowserAction = { type: "rescan" } | { type: "close" };
 

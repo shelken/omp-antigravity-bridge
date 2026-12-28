@@ -7,10 +7,10 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createAssistantMessageEventStream, normalizeContext, type Api, type Model } from "@earendil-works/pi-ai";
-import { sweepWorkspaceGateGroups } from "../../src/approval-hook.js";
-import { bridgeMcpConfigDir, sweepStaleBridgeDirs, TOKEN_HEADER, type McpBridgeDeps } from "../../src/mcp-server.js";
-import { __setHostForTests } from "../../src/omp/host.js";
-import { __setThreadForTests, pidTag, sessionKindOf } from "../../src/omp/runtime.js";
+import { sweepWorkspaceGateGroups } from "../../src/approval-hook.ts";
+import { bridgeMcpConfigDir, sweepStaleBridgeDirs, TOKEN_HEADER, type McpBridgeDeps } from "../../src/mcp-server.ts";
+import { __setHostForTests } from "../../src/omp/host.ts";
+import { __setThreadForTests, pidTag, sessionKindOf } from "../../src/omp/runtime.ts";
 import {
 	__resetRealmForTests,
 	approvalHookScriptPath,
@@ -18,7 +18,7 @@ import {
 	type BridgeAttachResult,
 	type BridgeEndpoint,
 	type SessionPort,
-} from "../../src/runtime.js";
+} from "../../src/runtime.ts";
 
 const model: Model<Api> = {
 	id: "gemini-flash",

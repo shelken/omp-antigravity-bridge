@@ -2,7 +2,7 @@
 // The overlay itself is TUI-bound; its logic lives in the two exports below.
 
 import { afterEach, test, vi } from "vitest";
-import { __setHostForTests } from "../src/omp/host.js";
+import { __setHostForTests } from "../src/omp/host.ts";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -19,7 +19,7 @@ import {
 	showEnginePicker,
 	showStreamJsonWarning,
 	toEngine,
-} from "../src/engine-picker.js";
+} from "../src/engine-picker.ts";
 
 afterEach(() => __setHostForTests(undefined));
 
@@ -234,14 +234,14 @@ test("settings action row: value-less, so Enter resolves the menu instead of cyc
 
 // --- stream-json consent gate (google-antigravity/antigravity-cli#1890) ---
 
-import { loadConfig, saveConfig } from "../src/config.js";
+import { loadConfig, saveConfig } from "../src/config.ts";
 import {
 	shouldWarnStreamJson,
 	SHOW_STREAM_JSON_WARNING_ITEMS,
 	STREAM_JSON_WARNING_INTRO,
 	streamJsonKeptMessage,
 	streamJsonSavePatch,
-} from "../src/engine-picker.js";
+} from "../src/engine-picker.ts";
 
 test("warning gate: fires only for an unacknowledged stream-json engine", () => {
 	assert.equal(shouldWarnStreamJson("stream-json", false), true);

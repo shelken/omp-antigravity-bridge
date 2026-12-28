@@ -27,8 +27,9 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync }
 import os from "node:os";
 import path from "node:path";
 import { Type } from "typebox";
-import { agySpawnDetached, killAgyTree } from "./agy-spawn.js";
-import { redactText } from "./redact.js";
+import { agySpawnDetached, killAgyTree } from "./agy-spawn.ts";
+import { withLoopbackNoProxy } from "./proxy-env.ts";
+import { redactText } from "./redact.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
 export const WEB_AGENT_PREFIX = "pi-bridge-web-";
@@ -160,6 +161,7 @@ export async function runWebAgent(opts: WebRunOptions): Promise<WebRunResult> {
 		stdio: ["ignore", "pipe", "pipe"],
 		detached: agySpawnDetached,
 		windowsHide: true,
+		env: withLoopbackNoProxy(process.env),
 	});
 	let stopped = false;
 	let escalate: ReturnType<typeof setTimeout> | undefined;

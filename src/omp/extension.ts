@@ -3,16 +3,16 @@
 // pi, so an upstream change near it merges without touching OMP logic.
 
 import type { ExtensionAPI, ExtensionContext, ExtensionUIContext } from "@earendil-works/pi-coding-agent";
-import type { Engine } from "../config.js";
-import type { AgyEffort } from "../models.js";
-import { loadOmpSettingsLookup } from "./approval-settings.js";
-import { initHost, isOmpHost } from "./host.js";
-import { ModelChangeTracker } from "./model-change.js";
-import { createOneshotProvider } from "./oneshot-driver.js";
-import { createSideReads, type SideReadDeps } from "./side-reads.js";
-import type { BridgeStreamSimple } from "../runtime.js";
-import { loadTextWrap } from "./rows.js";
-import { isWorkerRealm, type SessionKind } from "./runtime.js";
+import type { Engine } from "../config.ts";
+import type { AgyEffort } from "../models.ts";
+import { loadOmpSettingsLookup } from "./approval-settings.ts";
+import { initHost, isOmpHost } from "./host.ts";
+import { ModelChangeTracker } from "./model-change.ts";
+import { createOneshotProvider } from "./oneshot-driver.ts";
+import { createSideReads, type SideReadDeps } from "./side-reads.ts";
+import type { BridgeStreamSimple } from "../runtime.ts";
+import { loadTextWrap } from "./rows.ts";
+import { isWorkerRealm, type SessionKind } from "./runtime.ts";
 
 /** Detect the host, load the host's text wrap for textRows renders (both
  *  hosts), then (OMP) load OMP's settings registry: approval mode, policies

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ModelChangeTracker } from "../../src/omp/model-change.js";
+import { ModelChangeTracker } from "../../src/omp/model-change.ts";
 
 const flash = { provider: "antigravity", id: "gemini-3-8-flash", api: "agy-bridge" };
 const hydrogen = { provider: "antigravity", id: "gemini-4-hydrogen", api: "agy-bridge" };

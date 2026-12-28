@@ -3,8 +3,8 @@
 // inline 1-based inclusive selectors (`:N-M`, `:N-`) and also lists
 // directories; OMP has no `ls` and its `find` is semantic search, so name
 // search goes to `glob {path, pattern}` (pattern scoped under path).
-import type { NativeToolCall } from "../native-tools.js";
-import { isOmpHost } from "./host.js";
+import type { NativeToolCall } from "../native-tools.ts";
+import { isOmpHost } from "./host.ts";
 
 /** Windows drive root (`C:\` or `C:/`): its colon is not a selector. */
 const DRIVE_ROOT = /^[A-Za-z]:[\\/]/;
